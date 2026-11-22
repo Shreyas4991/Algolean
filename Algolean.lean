@@ -81,6 +81,8 @@ public import Algolean.Complexity.Classes.DSPACE
 public import Algolean.Complexity.Classes.DTIME
 public import Algolean.Complexity.Classes.NP
 public import Algolean.Complexity.Classes.NP.Verification
+public import Algolean.Complexity.Classes.NSPACE
+public import Algolean.Complexity.Classes.NTIME
 public import Algolean.Complexity.Classes.P
 public import Algolean.Complexity.Constructibility
 public import Algolean.Complexity.HeadlineResults.CookLevin
@@ -121,6 +123,7 @@ public import Algolean.Complexity.Reductions.NPtoSAT.Writing
 public import Algolean.FreeWP.Effects
 public import Algolean.FreeWP.WP
 public import Algolean.FuelExecMonad
+public import Algolean.FuelExecMonad.Invariant
 public import Algolean.LowerBounds.ComparisonSort
 public import Algolean.ModelM
 public import Algolean.ModelStateM
@@ -142,6 +145,8 @@ public import Algolean.Models.RandomSample
 public import Algolean.Models.ReadOnlyVec
 public import Algolean.Models.ReadWriteVec
 public import Algolean.Models.RobertsonWebb
+public import Algolean.Models.SingleTapeNTM
+public import Algolean.Models.SingleTapeNTM.Solves
 public import Algolean.Models.SingleTapeTM
 public import Algolean.Models.SingleTapeTM.Alphabet.Basic
 public import Algolean.Models.SingleTapeTM.Alphabet.Block
@@ -203,3 +208,4 @@ public import Algolean.Problems.WordRAM.Search
 public import Algolean.Problems.WordRAM.Solves
 public import Algolean.QueryComposition
 public import Algolean.QueryModel
+public import Algolean.UnitQuery
