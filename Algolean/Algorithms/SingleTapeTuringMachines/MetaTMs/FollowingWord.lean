@@ -67,8 +67,7 @@ def onFollowingWord (tm : SingleTapeTM Γ) (action : Prog (TMQuery tm) Unit) :
     haction (origin + (remaining.length + 2 : Nat)) (elapsed + remaining.length + 2),
     previousRegion_le_spec (tm := tm) left remaining word resultTail result
       (origin + (remaining.length + 2 : Nat)) (elapsed + remaining.length + 2 + bound)]
-  all_goals
-    simp_all [TMState.move, TMState.moveCost, StackTape.separateWords]
-    all_goals lia
+  all_goals simp_all [TMState.move, TMState.moveCost, StackTape.separateWords]
+  all_goals lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

@@ -73,9 +73,8 @@ def rightRegions (tm : SingleTapeTM Γ) : Nat → Prog (TMQuery tm) Unit
     rw [leftRegions]
     vcgen [previousRegion_le_spec (tm := tm) ((earlierLeft left first near).tail)
       word current tail label origin elapsed, hr]
-    all_goals
-      simp_all [earlierLeft, counterRight, List.reverse_cons]
-      all_goals lia
+    all_goals simp_all [earlierLeft, counterRight, List.reverse_cons]
+    all_goals lia
 
 /-- Moving left reaches the first word and preserves all neighboring words. -/
 @[spec] theorem leftRegions_spec (first : List Γ) (near : List (List Γ)) (current : List Γ)
@@ -119,8 +118,7 @@ def rightRegions (tm : SingleTapeTM Γ) : Nat → Prog (TMQuery tm) Unit
     vcgen [hr, nextRegion_le_spec (tm := tm) (counterLeft first near) word current tail label
       (origin + (first.length + (near.map List.length).sum + near.length + 1 : Nat))
       (elapsed + first.length + (near.map List.length).sum + near.length + 1)]
-    all_goals
-      simp_all [counterLeft, counterRight, List.reverse_cons]
-      all_goals lia
+    all_goals simp_all [counterLeft, counterRight, List.reverse_cons]
+    all_goals lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

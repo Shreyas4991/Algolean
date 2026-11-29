@@ -88,12 +88,7 @@ theorem updateForSymbol_correct (table : ScanTable tm)
   vcgen [updateForSymbol, Spec.select_spec table.symbols (fun symbol => .tapeIs (some symbol))
     (fun symbol => do [TMQuery tm] state ←ₜ table.next label symbol)
     symbol (table.mem_symbols symbol)]
-  rename_i initial current hpre
-  rcases hpre with ⟨rfl, rfl⟩
-  constructor
-  · intro candidate
-    simp [hhead, eq_comm]
-  · vcgen
+  all_goals simp_all [eq_comm]
 
 /-- Reading a fixed symbol changes the control label and preserves the tape and head. -/
 @[spec] theorem updateForSymbol_spec (table : ScanTable tm) (label : tm.State)
@@ -109,11 +104,7 @@ theorem updateForSymbol_correct (table : ScanTable tm)
   vcgen [updateForSymbol, Spec.select_spec table.symbols (fun symbol => .tapeIs (some symbol))
     (fun symbol => do [TMQuery tm] state ←ₜ table.next label symbol)
     symbol (table.mem_symbols symbol)]
-  constructor
-  · intro candidate
-    simp [hcfg, hhead, eq_comm]
-  · vcgen
-    simp_all
+  all_goals simp_all [eq_comm]
 
 /--
 This Turing machine program compares the current state with each name in `table.states`, from
@@ -138,18 +129,10 @@ theorem updateFromTable_correct (table : ScanTable tm)
   change Completes (updateFromTable table) s 0
     {s with config := ⟨some (table.next label symbol), s.config.BiTape⟩}
   apply Spec.exact_completes
+  have hc := updateForSymbol_correct table label symbol s hhead
   vcgen [updateFromTable, Spec.select_spec table.states (fun label => .stateIs (some label))
-    (updateForSymbol table) label (table.mem_states label)]
-  rename_i initial current hpre
-  rcases hpre with ⟨rfl, rfl⟩
-  constructor
-  · intro candidate
-    simp [hstate, eq_comm]
-  · have hc : Completes (updateForSymbol table label) current 0
-        {current with config := ⟨some (table.next label symbol), current.config.BiTape⟩} :=
-      updateForSymbol_correct table label symbol current hhead
-    vcgen [Spec.of_completes hc 0]
-    all_goals simp_all
+    (updateForSymbol table) label (table.mem_states label), Spec.of_completes hc 0]
+  all_goals simp_all [eq_comm]
 
 /-- The table chooses the next label from the current label and scanned symbol. -/
 @[spec] theorem updateFromTable_spec (table : ScanTable tm) (label : tm.State)
@@ -163,12 +146,9 @@ theorem updateFromTable_correct (table : ScanTable tm)
   apply Std.WP.Triple.intro
   rintro initial current ⟨hcfg, hpos, hsteps⟩
   vcgen [updateFromTable, Spec.select_spec table.states (fun label => .stateIs (some label))
-    (updateForSymbol table) label (table.mem_states label)]
-  constructor
-  · intro candidate
-    simp [hcfg, eq_comm]
-  · vcgen [updateForSymbol_spec table label symbol view hhead (some label) origin elapsed]
-    all_goals simp_all
+    (updateForSymbol table) label (table.mem_states label),
+    updateForSymbol_spec table label symbol view hhead (some label) origin elapsed]
+  all_goals simp_all [eq_comm]
 
 end FiniteState
 
@@ -203,7 +183,7 @@ def scan (table : ScanTable tm) : Prog (TMQuery tm) Unit := do [TMQuery tm]
   | nil =>
     unfold scan
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons symbol word ih =>
     unfold scan
     vcgen [Spec.while_step_spec (loop := scan table) (hloop := rfl),

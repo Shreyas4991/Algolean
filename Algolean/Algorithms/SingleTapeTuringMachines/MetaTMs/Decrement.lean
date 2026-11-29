@@ -149,7 +149,7 @@ noncomputable def testZero (tm : SingleTapeTM Γ) [DecidableEq tm.State]
       (origin + bits.length) (elapsed + bits.length)]
   all_goals simp_all [zeroTable_result zero one hne zeroState positiveState hstates,
     binaryValue_eq_zero_iff]
-  all_goals lia
+  lia
 
 /--
 Testing a counter preserves its digits and the neighboring word. It records whether the number
@@ -223,7 +223,7 @@ For a positive counter, the digit count stays unchanged and the head returns to 
   change ⦃ _ ⦄ incrementLeft tm one zero ⦃ _ ⦄
   vcgen [incrementLeft_spec one zero (Ne.symm hne) (bits.map Bool.not) tail label origin elapsed]
   all_goals simp_all [digit, swapped, List.map_reverse, List.map_map]
-  all_goals lia
+  lia
 
 /--
 On a positive input, subtraction preserves the counter's length, its neighboring word, and
@@ -244,6 +244,6 @@ theorem decrementLeft_correct (zero one : Γ) (hne : zero ≠ one) (bits : List 
   all_goals
     cases hcfg : s.config
     simp_all
-  all_goals lia
+  lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

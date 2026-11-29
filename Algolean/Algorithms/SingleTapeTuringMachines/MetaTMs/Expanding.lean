@@ -48,7 +48,7 @@ private theorem shiftSymbolRight_spec (left : StackTape Symbol) (symbol : Symbol
         (segment (StackTape.cons none (StackTape.cons (some symbol) left)) word tail).mirror⟩ ∧
         final.headPos = origin - 1 ∧ cost.steps = elapsed + 3 ⦄ := by
   vcgen [shiftSymbolRight]
-  cases word <;> simp_all [TMState.write, TMState.move, TMState.moveCost,
+  all_goals cases word <;> simp_all [TMState.write, TMState.move, TMState.moveCost,
     BiTape.segment, BiTape.mirror, BiTape.write, BiTape.moveLeft, BiTape.moveRight,
     sub_eq_add_neg, add_assoc]
 
@@ -69,12 +69,9 @@ private theorem shiftSelected_spec (symbols : List Symbol) (symbol : Symbol)
   apply Std.WP.Triple.intro
   rintro initial current ⟨hcfg, hpos, hsteps⟩
   vcgen [Spec.select_spec symbols (fun symbol => .tapeIs (some symbol))
-    (shiftSymbolRight (tm := tm)) symbol hmem]
-  constructor
-  · intro candidate
-    simp [hcfg, eq_comm]
-  · vcgen [shiftSymbolRight_spec left symbol word tail label origin elapsed]
-    all_goals simp_all
+    (shiftSymbolRight (tm := tm)) symbol hmem,
+    shiftSymbolRight_spec left symbol word tail label origin elapsed]
+  all_goals simp_all [eq_comm]
 
 private theorem shiftRightLoop_spec (symbols : List Symbol)
     (hcover : ∀ symbol, symbol ∈ symbols) (left : StackTape Symbol) (word : List Symbol)
@@ -90,14 +87,14 @@ private theorem shiftRightLoop_spec (symbols : List Symbol)
   | nil =>
     unfold shiftRightLoop
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons symbol word ih =>
     unfold shiftRightLoop
     vcgen [Spec.while_step_spec (loop := shiftRightLoop (tm := tm) symbols) (hloop := rfl),
       shiftSelected_spec symbols symbol (hcover symbol) left word tail label origin elapsed,
       ih (StackTape.cons (some symbol) left) (origin - 1) (elapsed + 3)]
     all_goals simp_all [List.reverse_cons, stackAppend_append, sub_eq_add_neg, add_assoc]
-    all_goals lia
+    lia
 
 /--
 This machine shifts the word under the head one cell to the right. A blank must lie immediately
@@ -170,13 +167,13 @@ def writeLeft (tm : SingleTapeTM Symbol) : List Symbol → Prog (TMQuery tm) Uni
   induction word generalizing right origin elapsed with
   | nil =>
     vcgen [writeLeft]
-    simp_all
+    all_goals simp_all
   | cons symbol word ih =>
     vcgen [writeLeft, ih (StackTape.cons (some symbol) right) (origin - 1) (elapsed + 1)]
     all_goals simp_all [TMState.write, TMState.move, TMState.moveCost, BiTape.segment,
       BiTape.write, BiTape.moveLeft,
       List.reverse_cons, stackAppend_append, sub_eq_add_neg, add_assoc]
-    all_goals lia
+    lia
 
 /-- Writing left across blanks places the reversed word just to the right of the head. -/
 theorem writeLeft_correct (word : List Symbol) (left right : StackTape Symbol) (s : TMState tm)
@@ -216,7 +213,7 @@ private theorem widen_spec (symbols : List Symbol) (hcover : ∀ symbol, symbol 
   induction k generalizing left origin elapsed with
   | zero =>
     vcgen [widen]
-    simp_all
+    all_goals simp_all
   | succ k ih =>
     vcgen [widen, shiftRight_spec symbols hcover left suffix StackTape.nil
         label (origin + 1) (elapsed + 1),

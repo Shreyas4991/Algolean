@@ -88,7 +88,7 @@ private theorem copyBitsLoop_spec (zero one : Γ) (hne : zero ≠ one)
   | nil =>
     unfold copyBitsLoop
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons bit bits ih =>
     unfold copyBitsLoop
     vcgen [Spec.while_step_spec (loop := copyBitsLoop (tm := tm) zero one code parts.length)
@@ -99,12 +99,9 @@ private theorem copyBitsLoop_spec (zero one : Γ) (hne : zero ≠ one)
         output parts left label origin elapsed,
       ih (output ++ code bit) (StackTape.cons (some (if bit then one else zero)) left)
         (origin + 1) (elapsed + 2 * (bits.length + regionSpan parts + output.length + width) + 11)]
-    all_goals
-      cases bit
-      all_goals
-        simp_all [List.reverse_cons, StackTape.prepend_append, List.append_assoc]
-        all_goals ring_nf at *
-        all_goals simp_all
+    all_goals cases bit
+    all_goals simp_all [List.reverse_cons, StackTape.prepend_append, List.append_assoc]
+    all_goals ring_nf at *
 
 /--
 This machine template copies a binary word to the output beyond `count` intervening regions.
@@ -146,9 +143,8 @@ def copyBitsAcross (tm : SingleTapeTM Γ) (zero one : Γ) (code : Bool → List 
       (bits.map (fun bit => if bit then one else zero)).reverse [] label (origin + bits.length)
       (elapsed + (width + 1) * bits.length ^ 2 +
         2 * bits.length * (regionSpan parts + output.length) + (width + 10) * bits.length)]
-  all_goals
-    simp_all [copyBitsMoves]
-    all_goals lia
+  all_goals simp_all [copyBitsMoves]
+  lia
 
 /-- This counts the moves used to copy the source length and write its ending bit. -/
 @[expose] def lengthHeaderMoves (width size distance output : Nat) : Nat :=
@@ -193,9 +189,8 @@ def appendLengthHeader (tm : SingleTapeTM Γ) (zero one : Γ) (code : Bool → L
     appendFromRegion_spec (code false) (bits.map (fun bit => if bit then one else zero))
       parts (output ++ bits.flatMap (fun _ => code true)) left label origin
       (elapsed + copyBitsMoves width bits.length (regionSpan parts) output.length)]
-  all_goals
-    simp_all [lengthHeaderMoves, List.append_assoc]
-    all_goals ring_nf at *
+  all_goals simp_all [lengthHeaderMoves, List.append_assoc]
+  ring_nf at *
 
 private def copySymbolsLoop (symbols : List Γ) (code : Γ → List Γ) (count : Nat) :
     Prog (TMQuery tm) Unit := do [TMQuery tm]
@@ -222,7 +217,7 @@ private theorem copySymbolsLoop_spec (symbols : List Γ) (hcover : ∀ symbol, s
   | nil =>
     unfold copySymbolsLoop
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons symbol input ih =>
     have hs :
         ⦃ fun cost current => current.config = ⟨label, BiTape.segment left (symbol :: input)
@@ -239,21 +234,17 @@ private theorem copySymbolsLoop_spec (symbols : List Γ) (hcover : ∀ symbol, s
       rintro initial current ⟨hcfg, hpos, hcost⟩
       vcgen [Spec.select_spec symbols (fun symbol => .tapeIs (some symbol))
         (fun symbol => copyCurrent (tm := tm) symbol (code symbol) parts.length)
-        symbol (hcover symbol)]
-      constructor
-      · intro candidate
-        simp [hcfg, eq_comm]
-      · vcgen [copyCurrent_spec symbol (code symbol) input output parts left label origin elapsed]
-        all_goals simp_all
+        symbol (hcover symbol),
+        copyCurrent_spec symbol (code symbol) input output parts left label origin elapsed]
+      all_goals simp_all [eq_comm]
+      grind only
     unfold copySymbolsLoop
     vcgen [Spec.while_step_spec
         (loop := copySymbolsLoop (tm := tm) symbols code parts.length) (hloop := rfl), hs,
       ih (output ++ code symbol) (StackTape.cons (some symbol) left) (origin + 1)
         (elapsed + 2 * (input.length + regionSpan parts + output.length + width) + 11)]
-    all_goals
-      simp_all [List.reverse_cons, StackTape.prepend_append, List.append_assoc]
-      all_goals ring_nf at *
-      all_goals lia
+    all_goals simp_all [List.reverse_cons, StackTape.prepend_append, List.append_assoc]
+    all_goals ring_nf at *
 
 /--
 This machine template copies a word across a fixed number of intervening words. It writes the
@@ -288,8 +279,7 @@ def copySymbolsAcross (tm : SingleTapeTM Γ) (symbols : List Γ) (code : Γ → 
       input.reverse [] label (origin + input.length)
       (elapsed + (width + 1) * input.length ^ 2 +
         2 * input.length * (regionSpan parts + output.length) + (width + 10) * input.length)]
-  all_goals
-    simp_all [copyBitsMoves]
-    all_goals lia
+  all_goals simp_all [copyBitsMoves]
+  lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

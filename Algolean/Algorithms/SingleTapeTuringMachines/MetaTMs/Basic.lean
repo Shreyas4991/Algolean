@@ -130,7 +130,7 @@ theorem write_correct (s : TMState tm) (symbol : Option Symbol) :
     Runs (FreeM.lift (.write symbol)) s (s.config.BiTape.write symbol) s.headPos 0 := by
   apply Spec.runs
   vcgen
-  simp_all
+  all_goals simp_all
 
 /--
 This Turing machine program writes `bit` under the head without changing other cells.
@@ -163,6 +163,6 @@ theorem move_correct (s : TMState tm) (dir : Dir) :
       (s.headPos + dir.offset) 1 := by
   apply Spec.runs
   vcgen
-  cases dir <;> simp_all [TMState.move, TMState.moveCost]
+  all_goals cases dir <;> simp_all [TMState.move, TMState.moveCost]
 
 end Algolean.Algorithms.SingleTapeTuringMachines

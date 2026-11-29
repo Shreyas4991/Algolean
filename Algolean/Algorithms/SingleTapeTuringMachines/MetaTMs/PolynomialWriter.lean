@@ -192,7 +192,7 @@ private theorem choose_zero (symbols word : List Symbol) (total N : Nat) :
     appendAcross_spec word parts output (StackTape.mapSome input.reverse)
       label (origin + input.length) (initial.steps + input.length)]
   all_goals simp_all [copies, chain, regionSpan]
-  all_goals lia
+  lia
 
 private theorem choose_iteration_spec (symbols word : List Symbol)
     (hcover : ∀ symbol, symbol ∈ symbols) (total depth N : Nat)
@@ -234,19 +234,15 @@ private theorem choose_iteration_spec (symbols word : List Symbol)
   apply Std.WP.Triple.intro
   rintro initial current ⟨hcfg, hpos, hsteps⟩
   vcgen [Spec.select_spec symbols (fun candidate => .tapeIs (some candidate))
-    (picked (chooseProgram (tm := tm) symbols word total depth)) symbol (hcover symbol)]
-  constructor
-  · intro candidate
-    simp [hcfg, eq_comm]
-  · vcgen [picked,
-      seekLeftEnd_segment_spec StackTape.nil (chain (remaining :: parts) output) done.reverse []
-        label origin initial.steps,
-      hchild done (remaining :: parts) output label (origin - done.length)
-        (initial.steps + done.length + 2) htotal' hinnerN]
-    all_goals cases remaining
-    all_goals simp_all [TMState.write, TMState.move, TMState.moveCost, chain,
-      BiTape.segment, BiTape.write, BiTape.moveRight, List.reverse_append]
-    all_goals lia
+    (picked (chooseProgram (tm := tm) symbols word total depth)) symbol (hcover symbol), picked,
+    seekLeftEnd_segment_spec StackTape.nil (chain (remaining :: parts) output) done.reverse []
+      label origin initial.steps,
+    hchild done (remaining :: parts) output label (origin - done.length)
+      (initial.steps + done.length + 2) htotal' hinnerN]
+  all_goals cases remaining
+  all_goals simp_all [TMState.write, TMState.move, TMState.moveCost, chain,
+    BiTape.segment, BiTape.write, BiTape.moveRight, List.reverse_append, eq_comm]
+  all_goals lia
 
 private theorem choose_loop (symbols word : List Symbol)
     (hcover : ∀ symbol, symbol ∈ symbols) (total depth N : Nat)
@@ -270,7 +266,7 @@ private theorem choose_loop (symbols word : List Symbol)
   | nil =>
     unfold chooseProgram
     vcgen [Spec.while_false_spec]
-    simp_all [sums, copies, visitSums]
+    all_goals simp_all [sums, copies, visitSums]
   | cons symbol remaining ih =>
     let nextOutput := output ++ copies word (done.length.choose depth)
     have hrestN : (done ++ [symbol]).length + remaining.length + span parts +
@@ -307,7 +303,7 @@ private theorem choose_correct (symbols word : List Symbol)
     vcgen [choose_loop symbols word hcover total depth N (ih total N) [] input parts output
       htotal (by simpa [sums_root] using hN) label origin elapsed]
     all_goals simp_all [sums_root]
-    all_goals lia
+    lia
 
 /--
 This appends one copy of `word` for every choice of `count` input positions. The copies are
@@ -346,7 +342,7 @@ noncomputable def writeChooseTime (count : Nat) : Polynomial Nat :=
     label origin elapsed (by simp) (by simp [N, span, regionSpan])]
   all_goals simp_all [writeChooseTime, N, chain, copies,
     add_assoc, add_comm, add_left_comm]
-  all_goals lia
+  lia
 
 /--
 The machine writes exactly one copy for every set of `count` input positions. It preserves the
@@ -431,7 +427,7 @@ private theorem writeTerms_spec (symbols word : List Symbol)
   induction terms generalizing output elapsed with
   | nil =>
     vcgen [writeTerms]
-    simp_all [count, copies, termsTime, termsFactor]
+    all_goals simp_all [count, copies, termsTime, termsFactor]
   | cons k rest ih =>
     have hfirstN : input.length +
         (output ++ copies word (input.length.choose k)).length + word.length +
@@ -460,7 +456,7 @@ private theorem writeTerms_spec (symbols word : List Symbol)
       current.headPos = origin + input.length ∧ cost.steps ≤ elapsed + (writeChooseTime k).eval N)
     · vcgen [writeChoose_spec symbols word hcover k input output label origin elapsed]
       all_goals simp_all [copies]
-      all_goals lia
+      lia
     · intro _
       apply Std.WP.Triple.intro
       rintro initial current ⟨hcfg, hpos, hsteps⟩
@@ -471,7 +467,7 @@ private theorem writeTerms_spec (symbols word : List Symbol)
           (initial.steps + input.length + 2)]
       all_goals simp_all [count, copies_add, List.append_assoc, termsTime,
         writeChooseTime, termsFactor, Nat.add_mul]
-      all_goals lia
+      lia
 
 /--
 This is a machine template for appending a polynomial number of copies of a fixed word beyond

@@ -71,21 +71,27 @@ theorem scan_correct (left right : List Γ) (s : TMState tm)
     refine ⟨[], right, by simp, ?_, by simp, by simp⟩
     cases hcfg : current.config
     simp_all
-  case vc2 =>
+  case vc2 | vc3 | vc4 =>
     simp only [TMCondition.eval] at *
     grind [cursor_head, List.head?_eq_none_iff]
-  case vc3 =>
+  case vc5 =>
     rename_i initial original hstart n cost current h
     rcases h with ⟨⟨crossed, remaining, heq, hcfg, hpos, hcost⟩, hguard, hrank⟩
     cases remaining with
     | nil => simp [TMCondition.eval, hcfg] at hguard
     | cons bit remaining =>
-      refine ⟨⟨crossed ++ [bit], remaining, by simpa using heq, ?_, ?_, ?_⟩, ?_⟩
+      refine ⟨crossed ++ [bit], remaining, by simpa using heq, ?_, ?_, ?_⟩
       · simp [TMState.move, hcfg, List.reverse_append]
       · simp [TMState.move, hpos]
         lia
       · simp [hcost, TMState.moveCost]
-      · have hbefore : s.headPos + right.length - current.headPos =
+  case vc6 =>
+    rename_i initial original hstart n cost current h
+    rcases h with ⟨⟨crossed, remaining, heq, hcfg, hpos, hcost⟩, hguard, hrank⟩
+    cases remaining with
+    | nil => simp [TMCondition.eval, hcfg] at hguard
+    | cons bit remaining =>
+        have hbefore : s.headPos + right.length - current.headPos =
             (remaining.length + 1 : Nat) := by
           rw [hpos, heq]
           simp only [List.length_append, List.length_cons, Nat.cast_add, Nat.cast_one]
@@ -106,6 +112,6 @@ theorem move_tracks_space (s : TMState tm) :
       final.cellsAllocated = insert (s.headPos + 1) s.cellsAllocated := by
   apply Spec.completes
   vcgen
-  simp_all [TMState.moveCost]
+  all_goals simp_all [TMState.moveCost]
 
 end AlgoleanTests.SingleTapeTMVerification

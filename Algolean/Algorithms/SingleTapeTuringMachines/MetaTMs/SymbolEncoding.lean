@@ -64,15 +64,12 @@ private theorem encodeSymbol_spec (symbols : List Symbol) (code : Symbol → Lis
           elapsed + rest.length * (4 * suffix.length + 3) + (code symbol).length + 2 ⦄ := by
   apply Std.WP.Triple.intro
   rintro initial current ⟨hcfg, hpos, hsteps⟩
+  have hreplace := replaceBeforeBlank_spec symbols hcover first rest symbol input suffix
+    label origin elapsed
+  rw [← hcode] at hreplace
   vcgen [Spec.select_spec symbols (fun symbol => .tapeIs (some symbol))
-    (fun symbol => replaceBeforeBlank tm symbols (code symbol)) symbol hmem]
-  constructor
-  · intro candidate
-    simp [hcfg, eq_comm]
-  · rw [hcode]
-    vcgen [replaceBeforeBlank_spec symbols hcover first rest symbol input suffix
-      label origin elapsed]
-    all_goals simp_all
+    (fun symbol => replaceBeforeBlank tm symbols (code symbol)) symbol hmem, hreplace]
+  all_goals simp_all [eq_comm]
 
 /--
 Encoding preserves the symbol order and the existing output. Bounds on the code lengths and
@@ -97,7 +94,7 @@ final output length bound every iteration and therefore the whole computation.
   | nil =>
     unfold encodeLeft
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons symbol input ih =>
     obtain ⟨first, rest, hcode⟩ := List.exists_cons_of_ne_nil (hne symbol)
     have hsuffix : suffix.length ≤ N := by
@@ -120,7 +117,7 @@ final output length bound every iteration and therefore the whole computation.
         (elapsed + rest.length * (4 * suffix.length + 3) + (code symbol).length + 2)]
     all_goals simp_all [List.reverse_cons, List.flatMap_append, List.append_assoc,
       sub_eq_add_neg, add_assoc, Nat.add_mul]
-    all_goals lia
+    lia
 
 /--
 Encoding preserves the symbol order and the existing output. The input is described by the list

@@ -108,7 +108,7 @@ def eraseRight (tm : SingleTapeTM Symbol) : Prog (TMQuery tm) Unit := do [TMQuer
   | nil =>
     unfold eraseRight
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons symbol rest ih =>
     unfold eraseRight
     vcgen [Spec.while_step_spec (loop := eraseRight tm) (hloop := rfl), eraseAndMove_spec,
@@ -189,7 +189,7 @@ def eraseUntil (tm : SingleTapeTM Symbol) (ending : Symbol) : Prog (TMQuery tm) 
   | nil =>
     unfold eraseUntil
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons symbol crossed ih =>
     have hparts : ending ≠ symbol ∧ ending ∉ crossed := by simpa using hcrossed
     unfold eraseUntil
@@ -236,7 +236,7 @@ private theorem eraseLeft_blank_spec (label : Option tm.State) (origin : ℤ) (e
         final.headPos = origin ∧ cost.steps = elapsed ⦄ := by
   unfold eraseLeft
   vcgen [Spec.while_false_spec]
-  simp_all [BiTape.nil]
+  all_goals simp_all [BiTape.nil]
 
 /-- Erasing to the left clears the entire displayed word and counts one move per symbol. -/
 @[spec] theorem eraseLeft_spec (left : List Symbol) (bit : Symbol)
@@ -307,7 +307,7 @@ def eraseToLeft (tm : SingleTapeTM Symbol) : Prog (TMQuery tm) Unit := do [TMQue
     vcgen [eraseToLeft, eraseLeft_spec left bit label (origin - 1) (elapsed + 1)]
     all_goals simp_all [TMState.move, TMState.moveCost,
       BiTape.nil, BiTape.moveRight, sub_eq_add_neg, add_assoc]
-    all_goals lia
+    lia
 
 /--
 Starting from `cursor left []`, this program leaves the tape blank and finishes at `s.headPos -
@@ -346,7 +346,7 @@ def eraseBlock (tm : SingleTapeTM Symbol) : Prog (TMQuery tm) Unit := do [TMQuer
   vcgen [eraseBlock, seekRightBlank_spec [] bits label origin elapsed,
     eraseToLeft_spec bits.reverse label (origin + bits.length) (elapsed + bits.length)]
   all_goals simp_all
-  all_goals lia
+  lia
 
 /--
 Erasing `bits` leaves a completely blank tape and restores the initial head coordinate. The program

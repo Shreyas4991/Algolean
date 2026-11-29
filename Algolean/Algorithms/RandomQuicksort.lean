@@ -307,13 +307,16 @@ theorem randomQuicksort_spec_of_queries
     have hrt : ⦃ True ⦄ randomQuicksort rt
         ⦃ fun out => out.Perm rt ∧ out.Pairwise (fun a b => le a b = true) ⦄ := ih_rt r flags
     vcgen [hlt, hrt]
-    rename_i hsl hsr
-    subst hflags_eq
-    dsimp +zetaDelta only at hsl hsr
-    simp only [keepFlagged_map, List.map_map, Function.comp_def] at hsl hsr
-    have hc := quicksort_combine le ((x :: xs).get r) ((x :: xs).eraseIdx ↑r) sortedlt sortedrt
-      hsl.1 hsl.2 hsr.1 hsr.2
-    exact ⟨hc.1.trans (List.getElem_cons_eraseIdx_perm r.isLt), hc.2⟩
+    all_goals
+      rename_i hsl hsr
+      subst hflags_eq
+      dsimp +zetaDelta only at hsl hsr
+      simp only [keepFlagged_map, List.map_map, Function.comp_def] at hsl hsr
+      have hc := quicksort_combine le ((x :: xs).get r) ((x :: xs).eraseIdx ↑r) sortedlt sortedrt
+        hsl.1 hsl.2 hsr.1 hsr.2
+      first
+      | exact hc.1.trans (List.getElem_cons_eraseIdx_perm r.isLt)
+      | exact hc.2
 
 set_option experimental.vcgen true in
 /-- Uniform randomized quicksort returns a sorted permutation under the supplied comparator. -/

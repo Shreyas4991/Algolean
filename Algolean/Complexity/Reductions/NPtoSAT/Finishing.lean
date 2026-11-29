@@ -95,9 +95,8 @@ Only the formula remains on the tape, and the head points to its first symbol.
     dsimp only [word]
     lia
   vcgen [finish, hf, he]
-  all_goals
-    simp_all only [List.cons_append, Nat.cast_add, Nat.cast_ofNat,
-      timeBound, eval_add, eval_mul, eval_ofNat, eval_X, eval_C, word]
-    all_goals lia
+  all_goals simp_all only [List.cons_append, Nat.cast_add, Nat.cast_ofNat,
+    timeBound, eval_add, eval_mul, eval_ofNat, eval_X, eval_C, word]
+  all_goals lia
 
 end Algolean.Algorithms.NPToSAT.Finishing

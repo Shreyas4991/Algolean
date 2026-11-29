@@ -84,7 +84,7 @@ private theorem countPosition_spec (zero one : Γ) (hne : zero ≠ one) (tick : 
   norm_num only [before, between, List.length_cons, List.length_nil] at hc
   vcgen [countPosition, hc]
   all_goals simp_all [AtPair, AtPairCounter, pairTape, ActiveChoices.leftWords, markedUnaryTape]
-  all_goals lia
+  lia
 
 private noncomputable def subtractEarlierAtMark (zero one tick : Γ)
     (zeroState positiveState : tm.State) (before between : Nat) : Prog (TMQuery tm) Unit :=
@@ -175,7 +175,7 @@ private theorem subtractTime_spec (zero one : Γ) (hne : zero ≠ one) (tick : �
   norm_num only [before, between, List.length_cons, List.length_nil] at hc
   vcgen [subtractTime, hc]
   all_goals simp_all [AtPairCounter, pairTape, ActiveChoices.leftWords, markedUnaryTape]
-  all_goals lia
+  lia
 
 private noncomputable def prepareIndex (zero one tick : Γ) (zeroState positiveState : tm.State) :
     Prog (TMQuery tm) Unit := do [TMQuery tm]
@@ -207,7 +207,7 @@ private theorem prepareIndex_spec (zero one : Γ) (hne : zero ≠ one) (tick : �
   vcgen [prepareIndex, countPosition_spec (tm := tm) zero one hne tick choice input output size
     hsize (some positiveState) origin elapsed, hs]
   all_goals simp_all [AtPairCounter, counterDigits, counterWord, indexBits]
-  all_goals lia
+  lia
 
 private theorem indexBits_value (choice : ActiveChoices) :
     binaryValue (indexBits choice).reverse = choice.firstPosition.1 - choice.time.2 := by
@@ -293,19 +293,12 @@ private theorem recordHead_spec (symbols : List Γ) (hcover : ∀ symbol, symbol
   cases hhead : view.head with
   | none =>
     vcgen [recordHead, Spec.branch_true_spec]
-    refine ⟨by simp [hcfg, hhead], ?_⟩
-    vcgen
-    simp_all
+    all_goals simp_all
   | some symbol =>
-    vcgen [recordHead, Spec.branch_false_spec]
-    refine ⟨by simp [hcfg, hhead], ?_⟩
-    vcgen [Spec.select_spec (tm := tm) symbols (fun chosen => .tapeIs (some chosen))
-      (fun chosen => do [TMQuery tm] state ←ₜ record (some chosen)) symbol (hcover symbol)]
-    constructor
-    · intro chosen
-      simp [hcfg, hhead, eq_comm]
-    · vcgen
-      simp_all
+    vcgen [recordHead, Spec.branch_false_spec,
+      Spec.select_spec (tm := tm) symbols (fun chosen => .tapeIs (some chosen))
+        (fun chosen => do [TMQuery tm] state ←ₜ record (some chosen)) symbol (hcover symbol)]
+    all_goals simp_all [eq_comm]
 
 private noncomputable def readInputIndex (symbols : List Γ) (zero one : Γ)
     (zeroState positiveState : tm.State) (record : Option Γ → tm.State) : Prog (TMQuery tm) Unit :=
@@ -315,6 +308,8 @@ private noncomputable def readInputIndex (symbols : List Γ) (zero one : Γ)
   recordHead symbols record
   fromInput
 
+set_option maxHeartbeats 800000 in
+-- The indexed read composes tape-layout specifications for the newly split postconditions.
 private theorem readInputIndex_spec (symbols : List Γ) (hcover : ∀ symbol, symbol ∈ symbols)
     (zero one : Γ) (hne : zero ≠ one) (tick : Γ) (zeroState positiveState : tm.State)
     (hstates : zeroState ≠ positiveState) (record : Option Γ → tm.State)
@@ -371,7 +366,7 @@ private theorem readInputIndex_spec (symbols : List Γ) (hcover : ∀ symbol, sy
   all_goals
     simp_all [AtPairCounter, AtIndex, inputView, inputNear, ActiveChoices.leftWords, regionSpan,
       near, result, cap, visited, index, List.take_append_drop, hhead, head]
-  all_goals lia
+  lia
 
 
 private def atCounter (action : Prog (TMQuery tm) Unit) : Prog (TMQuery tm) Unit :=
@@ -423,7 +418,7 @@ private theorem atCounter_spec (tick : Γ) (choice : ActiveChoices)
     lia
   vcgen [atCounter, hp]
   all_goals simp_all [AtPairCounter, pairTape, markedUnaryTape, near, crossed, tail, resultTail]
-  all_goals lia
+  lia
 
 private def clearIndex : Prog (TMQuery tm) Unit := atCounter (eraseRight tm)
 
@@ -570,7 +565,7 @@ private theorem writeCell_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
     label origin (elapsed + 4 * markedNumberBudget width size)
   vcgen [writeCell, hl, he]
   all_goals simp_all [cellWord, first, tapeLiteralTime, List.append_assoc]
-  all_goals lia
+  lia
 
 private noncomputable def testIndex (one : Γ) (positiveState zeroState : tm.State) :
     Prog (TMQuery tm) Unit :=
@@ -597,7 +592,7 @@ private theorem testIndex_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
           label place steps) origin elapsed
   vcgen [testIndex, hs]
   all_goals simp_all [AtPairCounter, AtPair, counterDigits]
-  all_goals lia
+  lia
 
 
 private def writeCertificate (zero one : Γ) (code : CodeSymbol → List Γ)
@@ -639,7 +634,7 @@ private theorem writeCertificate_spec (zero one : Γ) (hne : zero ≠ one) (tick
         certificateWord, counterDigits, Nat.add_assoc] using ha place steps) origin elapsed
   vcgen [writeCertificate, hs]
   all_goals simp_all [AtPairCounter, AtPair, counterDigits, Nat.add_assoc]
-  all_goals lia
+  lia
 
 
 private def remainingBits (choice : ActiveChoices) (input : List Γ) : List Bool :=
@@ -797,8 +792,8 @@ private theorem writeCertificateCase_spec (symbols : List Γ)
   all_goals clear hp hr hw hc
   all_goals
     simp_all only [AtPair, AtPairCounter, implicationWord, first, word, bits, remainingBits,
-      List.append_assoc, true_and, and_true]
-  case vc5 =>
+      List.append_assoc, and_true]
+  case vc10 =>
     rename_i hlast
     exact hlast.2.trans htime
   all_goals
@@ -836,7 +831,7 @@ private theorem writeCertificates_spec (symbols : List Γ)
   induction remaining generalizing output elapsed with
   | nil =>
     vcgen [writeCertificates]
-    simp_all
+    all_goals simp_all
   | cons symbol rest ih =>
     let first := output ++ implicationWord code problem index choice symbol
     let time := certificateMoves width size (Encodable.encode symbol).size
@@ -889,12 +884,8 @@ private theorem writeReadSymbol_spec (symbols : List Γ)
     (fun chosen => .stateIs (record (some chosen)))
     (fun chosen => do [TMQuery tm]
       clearIndex
-      writeCell zero one tick code (some (.inl chosen))) symbol (hcover symbol)]
-  constructor
-  · intro chosen
-    simp_all [AtPairCounter, hrecord.eq_iff, eq_comm]
-  · vcgen [hc, hw]
-    all_goals simp_all [AtPairCounter, AtPair, Nat.add_assoc]
+      writeCell zero one tick code (some (.inl chosen))) symbol (hcover symbol), hc, hw]
+  all_goals simp_all [AtPairCounter, AtPair, hrecord.eq_iff, eq_comm, Nat.add_assoc]
 
 
 private def sourceWord (code : CodeSymbol → List Γ) (symbols : List Γ)
@@ -954,12 +945,9 @@ private theorem finishRead_spec (symbols : List Γ) (hcover : ∀ symbol, symbol
     have hw := writeReadSymbol_spec (tm := tm) symbols hcover zero one hne tick code width
       hwidth record hrecord choice bits (tick :: problem.input) output symbol size
       (by simpa only [hword] using hsize) origin elapsed
-    vcgen [finishRead, Spec.branch_false_spec]
-    constructor
-    · simp_all [AtPairCounter, hrecord.eq_iff]
-    · vcgen [hw]
-      all_goals simp_all [AtPair, readRemainderMoves]
-      all_goals lia
+    vcgen [finishRead, Spec.branch_false_spec, hw]
+    all_goals simp_all [AtPairCounter, AtPair, hrecord.eq_iff, readRemainderMoves]
+    lia
   | none =>
     have hended : problem.input.length ≤ position.val - problem.time := by
       simpa using hlookup
@@ -975,16 +963,9 @@ private theorem finishRead_spec (symbols : List Γ) (hcover : ∀ symbol, symbol
       have hw := writeCell_spec (tm := tm) zero one hne tick code width hwidth choice
         (some (.inr 0)) (tick :: problem.input) output size
         (by simpa only [hword] using hsize) (some greater) origin tested
-      vcgen [finishRead, Spec.branch_true_spec]
-      constructor
-      · simp_all [AtPairCounter]
-      · vcgen [ht, Spec.branch_true_spec]
-        all_goals try (solve | simp_all [AtPairCounter, AtPair])
-        constructor
-        · simp_all [AtPair, tested]
-        · vcgen [hw]
-          all_goals simp_all [AtPair, readRemainderMoves, tested]
-          all_goals lia
+      vcgen [finishRead, Spec.branch_true_spec, ht, hw]
+      all_goals simp_all [AtPairCounter, AtPair, readRemainderMoves, tested]
+      lia
     · have hremaining : 0 < position.val - problem.time - problem.input.length := by lia
       have hbound := InitialSource.certificate_index_lt problem position choice.firstPosition.2
         (by lia) hright hremaining
@@ -999,16 +980,10 @@ private theorem finishRead_spec (symbols : List Γ) (hcover : ∀ symbol, symbol
       have hw := writeCertificates_spec (tm := tm) symbols hcover zero one hne tick code width
         hwidth greater positive hstates record problem index choice problem.input (by lia)
         symbols size output (by simpa only [hword] using hsize) origin tested
-      vcgen [finishRead, Spec.branch_true_spec]
-      constructor
-      · simp_all [AtPairCounter]
-      · vcgen [ht, Spec.branch_false_spec]
-        all_goals try (solve | simp_all [AtPairCounter, AtPair])
-        constructor
-        · simp_all [AtPair, tested, Ne.symm hstates]
-        · vcgen [hw]
-          all_goals simp_all [AtPair, readRemainderMoves, tested]
-          all_goals lia
+      vcgen [finishRead, Spec.branch_true_spec (.stateIs (some (record none))),
+        Spec.branch_false_spec (.stateIs (some greater)), ht, hw]
+      all_goals simp_all [AtPairCounter, AtPair, readRemainderMoves, tested, Ne.symm hstates]
+      lia
 
 
 private noncomputable def writeInterior (symbols : List Γ) (zero one tick : Γ)
@@ -1117,12 +1092,9 @@ private theorem writeInitialCell_spec (symbols : List Γ) (hcover : ∀ symbol, 
     have hw := writeCell_spec (tm := tm) zero one hne tick code width hwidth choice none
       (tick :: problem.input) output size (by simpa only [hword] using hsize) (some greater)
       origin (elapsed + comparisonTime size)
-    vcgen [writeInitialCell, hc, Spec.branch_true_spec]
-    constructor
-    · simp_all [AtPair]
-    · vcgen [hw]
-      all_goals simp_all [AtPair, cellMoves, interiorMoves, readRemainderMoves]
-      all_goals lia
+    vcgen [writeInitialCell, hc, Spec.branch_true_spec, hw]
+    all_goals simp_all [AtPair, cellMoves, interiorMoves, readRemainderMoves]
+    lia
   · have hc₂ := InitialComparison.compare_spec (tm := tm) zero one hne tick greater positive
       hstates true choice (tick :: problem.input) output size hcap (some positive) origin
       (elapsed + comparisonTime size)
@@ -1134,29 +1106,19 @@ private theorem writeInitialCell_spec (symbols : List Γ) (hcover : ∀ symbol, 
         (tick :: problem.input) output size (by simpa only [hword] using hsize) (some greater)
         origin (elapsed + comparisonTime size + comparisonTime size)
       vcgen [writeInitialCell, hc, Spec.branch_false_spec]
-      constructor
-      · simp_all [AtPair, Ne.symm hstates]
-      · vcgen [hc₂, Spec.branch_true_spec]
-        all_goals try (solve | simp_all [AtPair])
-        constructor
-        · simp_all [AtPair]
-        · vcgen [hw]
-          all_goals simp_all [AtPair, cellMoves, interiorMoves, readRemainderMoves]
-          all_goals lia
+        until InitialComparison.compare _ _ _ _ _ _ true
+      all_goals first
+      | solve | simp_all [AtPair, Ne.symm hstates]
+      | vcgen [hc₂, Spec.branch_true_spec, hw]
+        all_goals simp_all [AtPair, cellMoves, interiorMoves, readRemainderMoves]
+        lia
     · have hi := writeInterior_spec (tm := tm) symbols hcover zero one hne tick code width
         hwidth greater positive hstates record hrecord problem position choice hindex htime hrest
         (by lia) (by lia) output size hsize (some positive) origin
         (elapsed + comparisonTime size + comparisonTime size)
-      vcgen [writeInitialCell, hc, Spec.branch_false_spec]
-      constructor
-      · simp_all [AtPair, Ne.symm hstates]
-      · vcgen [hc₂, Spec.branch_false_spec]
-        all_goals try (solve | simp_all [AtPair])
-        constructor
-        · simp_all [AtPair, Ne.symm hstates]
-        · vcgen [hi]
-          all_goals simp_all [AtPair, cellMoves, Nat.add_assoc]
-          all_goals lia
+      vcgen [writeInitialCell, hc, hc₂, Spec.branch_false_spec, hi]
+      all_goals simp_all [AtPair, cellMoves, Nat.add_assoc, Ne.symm hstates]
+      lia
 
 
 omit [Inhabited Γ] [Fintype Γ] [DecidableEq Γ] [Encodable Γ] in
@@ -1354,10 +1316,9 @@ returns to the first symbol of the time bound within the stated polynomial move 
     (elapsed + (HeadWriting.timeBound width).eval size)
   have ht := cellIterationMoves_le width size (Finset.univ : Finset Γ).toList
   vcgen [writeInitialClauses, hh, hc]
-  all_goals
-    simp_all only [head, cells, timeBound, Polynomial.eval_add, Polynomial.eval_mul,
-      Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_ofNat,
-      List.append_assoc]
-    all_goals lia
+  all_goals simp_all only [head, cells, timeBound, Polynomial.eval_add, Polynomial.eval_mul,
+    Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_ofNat,
+    List.append_assoc]
+  lia
 
 end Algolean.Algorithms.NPToSAT.InitialWriting

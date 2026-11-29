@@ -54,9 +54,8 @@ def nextRegion (tm : SingleTapeTM Γ) : Prog (TMQuery tm) Unit := do [TMQuery tm
         cost.steps = elapsed + current.length + 1 ⦄ := by
   vcgen [nextRegion, seekRightBlank_segment_spec left
     (StackTape.prepend following (StackTape.cons none tail)) current label origin elapsed]
-  all_goals
-    simp_all [TMState.move, TMState.moveCost]
-    all_goals lia
+  all_goals simp_all [TMState.move, TMState.moveCost]
+  lia
 
 /-- Crossing the current word preserves the tape and increases an upper bound on time. -/
 theorem nextRegion_le_spec (left : StackTape Γ) (current following : List Γ)
@@ -116,9 +115,8 @@ def previousRegion (tm : SingleTapeTM Γ) : Prog (TMQuery tm) Unit := do [TMQuer
   vcgen [previousRegion, seekLeftEnd_segment_spec left
     (StackTape.prepend current (StackTape.cons none tail)) preceding.reverse []
     label (origin - 1) (elapsed + 1)]
-  all_goals
-    simp_all [TMState.move, TMState.moveCost]
-    all_goals lia
+  all_goals simp_all [TMState.move, TMState.moveCost]
+  all_goals lia
 
 /-- Returning to the preceding word preserves the tape and increases its upper time bound. -/
 theorem previousRegion_le_spec (left : StackTape Γ) (preceding current : List Γ)
@@ -214,9 +212,8 @@ theorem visitPreviousRegion_tail_spec (restore : Γ) (action : Prog (TMQuery tm)
         (initial.steps + crossed.length + 2),
       haction (origin - crossed.length - (input.length + 1 : Nat))
         (initial.steps + crossed.length + 2 + input.length + 3)]
-    all_goals
-      simp_all [TMState.write, rest, after, BiTape.segment, BiTape.write]
-      all_goals lia
+    all_goals simp_all [TMState.write, rest, after, BiTape.segment, BiTape.write]
+    all_goals lia
   · intro _
     apply Std.WP.Triple.intro
     rintro initial current ⟨hcfg, hpos, hbound⟩
@@ -224,9 +221,8 @@ theorem visitPreviousRegion_tail_spec (restore : Γ) (action : Prog (TMQuery tm)
         (origin - crossed.length - (output.length + 1 : Nat)) initial.steps,
       seekRightBlank_segment_spec (StackTape.cons none (StackTape.mapSome output.reverse))
         after crossed result (origin - crossed.length) (initial.steps + output.length + 1)]
-    all_goals
-      simp_all [TMState.write, after, BiTape.segment, BiTape.write]
-      all_goals lia
+    all_goals simp_all [TMState.write, after, BiTape.segment, BiTape.write]
+    lia
 
 /--
 The visit changes the preceding word, preserves its neighbors, and restores the head.
@@ -292,9 +288,8 @@ theorem visitPreviousRegion_completes (restore : Γ) (action : Prog (TMQuery tm)
     rintro initial current ⟨hcfg, hpos, hbound⟩
     obtain ⟨cost, final, hc, hf, hh, hb⟩ := haction current neighbor (by simp [hcfg])
     vcgen [Spec.steps hc initial.steps]
-    all_goals
-      simp_all
-      all_goals lia
+    all_goals simp_all
+    lia
   vcgen [visitPreviousRegion_spec restore action input output crossed suffix tail bound
     s.config.state result s.headPos 0 ha]
   all_goals
@@ -335,9 +330,8 @@ theorem visitPreviousRegion_correct (restore : Γ) (action : Prog (TMQuery tm) U
     obtain ⟨moves, ⟨cost, final, hc, hf, hh, hb⟩, htime⟩ :=
       haction current neighbor (by simp [hcfg])
     vcgen [Spec.steps hc initial.steps]
-    all_goals
-      simp_all
-      all_goals lia
+    all_goals simp_all
+    lia
   obtain ⟨cost, final, hc, hf, hh, hb⟩ :
       ∃ cost final, Completes (visitPreviousRegion tm restore action) s cost final ∧
         final.config = ⟨s.config.state, BiTape.segment

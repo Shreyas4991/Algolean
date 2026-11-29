@@ -67,6 +67,8 @@ private noncomputable def timeBound (verifier : SingleTapeTM.Description (TapeSy
     (InitialWriting.timeBound (Γ := Γ) width + Writing.transitionTimeBound verifier width +
       Finishing.timeBound width).comp (sizeBound verifier certificate time)
 
+set_option maxHeartbeats 800000 in
+-- The split postconditions compose the four stages of the formula-writing program.
 private theorem writeFormula_spec {tm : SingleTapeTM Γ} [DecidableEq tm.State]
     (verifier : SingleTapeTM.Description (TapeSymbol Γ))
     (certificate time : Polynomial Nat) (zero one : Γ) (hne : zero ≠ one)

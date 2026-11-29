@@ -67,7 +67,7 @@ private theorem reverseLoop_spec (zero one : Γ) (hne : zero ≠ one)
   | nil =>
     unfold reverseLoop
     vcgen [Spec.while_false_spec]
-    simp_all [BiTape.segment, BiTape.mirror]
+    all_goals simp_all [BiTape.segment, BiTape.mirror]
   | cons bit bits ih =>
     let digit : Bool → Γ := fun bit => if bit then one else zero
     unfold reverseLoop
@@ -79,15 +79,12 @@ private theorem reverseLoop_spec (zero one : Γ) (hne : zero ≠ one)
         (StackTape.prepend (bits.map digit) (StackTape.cons none left)) label origin elapsed,
       ih (bit :: done) (output ++ code bit) (origin - 1)
         (elapsed + 2 * (done.length + regionSpan parts + output.length + width) + 11)]
-    all_goals
-      cases bit <;>
-      cases bits
-      all_goals
-        simp_all [digit, BiTape.segment, BiTape.mirror, BiTape.moveLeft,
-          TMState.move, TMState.moveCost, List.reverse_cons, StackTape.prepend_append,
-          List.append_assoc]
-        all_goals ring_nf at *
-        all_goals simp_all
+    all_goals cases bit <;>
+    cases bits
+    all_goals simp_all [digit, BiTape.segment, BiTape.mirror, BiTape.moveLeft,
+      TMState.move, TMState.moveCost, List.reverse_cons, StackTape.prepend_append,
+      List.append_assoc]
+    all_goals ring_nf at *
 
 /--
 This machine template appends a reversed copy beyond `count` intervening regions. It starts
@@ -125,17 +122,20 @@ def copyBitsReverseAcross (tm : SingleTapeTM Γ) (zero one : Γ) (code : Bool �
       (bits.map (fun bit => if bit then one else zero)) label origin elapsed,
     reverseLoop_spec zero one hne code width hwidth bits.reverse [] parts output left
       label (origin + bits.length - 1) (elapsed + bits.length + 1)]
-  case vc1 =>
+  case vc1 | vc2 | vc3 | vc4 | vc5 | vc6 =>
     cases hbits : bits.reverse
-    all_goals
-      simp_all [TMState.move, TMState.moveCost, BiTape.segment, BiTape.mirror,
-        BiTape.moveLeft, List.map_reverse]
-      all_goals lia
-  case vc2 =>
+    all_goals simp_all [TMState.move, TMState.moveCost, BiTape.segment, BiTape.mirror,
+      BiTape.moveLeft, List.map_reverse]
+    all_goals lia
+  case vc7 =>
     cases bits
-    all_goals
-      simp_all [TMState.move, TMState.moveCost, BiTape.segment, BiTape.mirror,
-        BiTape.moveRight, copyBitsMoves]
-      all_goals lia
+    all_goals simp_all [TMState.move, BiTape.segment, BiTape.mirror, BiTape.moveRight]
+  case vc8 =>
+    simp_all [TMState.move]
+    lia
+  case vc9 =>
+    cases bits
+    all_goals simp_all [TMState.moveCost, copyBitsMoves]
+    ring
 
 end Algolean.Algorithms.SingleTapeTuringMachines

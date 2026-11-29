@@ -96,6 +96,8 @@ private theorem writeNumber_moves_le (width size count before extra : Nat)
   ring_nf at hn hmono ⊢
   lia
 
+set_option maxHeartbeats 800000 in
+-- The split postconditions simplify the three composed number-writing specifications.
 private theorem writeAtMark_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
     (code : CodeSymbol → List Γ) (width : Nat) (hwidth : ∀ symbol, (code symbol).length = width)
     (initialCode time positions states : Nat) (input output : List Γ) (size : Nat)

@@ -50,7 +50,7 @@ theorem writeBit_computes (bit : Bool) :
   intro input s hs
   apply Spec.runs_le
   vcgen [writeBit_spec]
-  cases input <;> simp_all [TMState.write, BiTape.mk₁, BiTape.nil, BiTape.write]
+  all_goals cases input <;> simp_all [TMState.write, BiTape.mk₁, BiTape.nil, BiTape.write]
 
 /-- This Lean function negates the first bit and preserves the rest. Empty input stays empty. -/
 def flipFirst : List Bool → List Bool
@@ -62,7 +62,8 @@ theorem flipBit_computes : Computes (flipBit tm) flipFirst (fun _ => 0) := by
   intro input s hs
   apply Spec.runs_le
   vcgen [flipBit_spec]
-  cases input <;> simp_all [flipFirst, TMState.write, BiTape.mk₁, BiTape.nil, BiTape.write]
+  all_goals cases input <;>
+    simp_all [flipFirst, TMState.write, BiTape.mk₁, BiTape.nil, BiTape.write]
 
 /--
 The append program computes `input ++ [bit]` for every input and returns the head to the starting
@@ -105,7 +106,7 @@ theorem eraseBlock_computes :
   all_goals
     cases hcfg : s.config
     simp_all [cursor_start]
-  all_goals rfl
+  rfl
 
 /--
 The increment program adds one to the input interpreted with its least significant bit first and

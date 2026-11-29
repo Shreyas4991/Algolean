@@ -87,18 +87,10 @@ private theorem probe_spec (s : RAMState w 5) (initial : RAMCost w) (fuel : Nat)
       post (fun _ => False) := by
   by_cases found : s.Memory (s.Registers index) = s.Registers key
   all_goals by_cases more : (s.Registers index).toNat < (s.Registers last).toNat
-  all_goals repeat' (vcgen [body, Prog.ifThenElse, test] <;>
-    simp_all only [hitState, advanceState, exhaustedState, index, value, one,
-      ↓binderNameHint.eq_1, Fin.isValue, ifThenElse_test, step, FreeM.wp_bind, FreeM.wp_lift,
-      WordRAM.Spec.costHandler_apply, FuelExecMonad.execute_lift_succ, CmpOp.eval,
-      BinOp.eval, RAMState.writeRegister_registers, RAMState.writeFlag_flags,
-      RAMState.writeFlag_registers, ↓reduceIte, Fin.reduceEq, decide_true, decide_false,
-      FuelExecMonad.execute_pure, RAMCost.mk_add, Finset.empty_union, Option.pure_def,
-      Option.bind_eq_bind, Option.bind_some, RAMCost.zero_time, add_zero,
-      RAMCost.zero_addresses, add_assoc, Nat.reduceAdd, Finset.union_empty, true_and,
-      lt_add_iff_pos_left, add_pos_iff, Nat.ofNat_pos, or_true, Nat.add_one_sub_one,
-      and_true, Bool.false_eq_true])
-  all_goals grind only
+  all_goals vcgen [body, ifThenElse_test]
+  all_goals simp_all [hitState, advanceState, exhaustedState, index, value, one,
+    CmpOp.eval, BinOp.eval, add_assoc]
+  all_goals grind
 
 /-- Finish decodes the answer, preserves memory, and costs one operation and two fuel units. -/
 private theorem finish_at_spec (input : Search.Input (Word w)) (output : Option Nat)
@@ -112,7 +104,7 @@ private theorem finish_at_spec (input : Search.Input (Word w)) (output : Option 
   cases output <;> vcgen [finish, Prog.ifThenElse, flag]
   all_goals simp_all [RepresentsSearchOutput, searchOutput, AtResult, BinOp.eval,
     BitVec.ofNat_add, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
-  all_goals grind [Search.linearSearch, Search.IsFirstMatch]
+  grind [Search.linearSearch, Search.IsFirstMatch]
 
 /-- A fixed initial state, zero accumulated cost, and a sufficient interpreter budget. -/
 def SearchPre (input : Search.Input (Word w)) (s : RAMState w 5) (spare : Nat)
@@ -322,7 +314,8 @@ private theorem invariant_exit (input : Search.Input (Word w)) (start : Nat)
   all_goals first
     | exact invariant_enough input start memory initial reserve _ _ ‹_›
     | exact invariant_exit input start memory initial reserve _ _ ‹_› ‹_›
-    | assumption
+    | exact (‹_ ∧ _›).1
+    | exact (‹_ ∧ _›).2
 
 /-- The final phase's decoded answer and exact resources, before choosing a public postcondition. -/
 def FinishedPost (input : Search.Input (Word w)) (start : Nat) (memory : Memory w)
@@ -371,8 +364,9 @@ private theorem initialized (input : Search.Input (Word w)) (memory : Memory w) 
       ⦃ fun _ => LoopInvariant input 0 s.Memory ⟨6, {0}⟩ (2 + spare); fun _ => False ⦄ := by
   have hs := setup_spec input s h 0 (7 * input.data.size + 3 + spare)
   vcgen [hs]
-  · grind [SearchPre]
-  · rename_i cost current hp
+  all_goals first
+  | grind [SearchPre]
+  | rename_i cost current hp
     rcases hp with ⟨rfl, hc, heq, hult, hm, hf⟩
     exact initialized input s.Memory spare current hc heq hult hm hf
 

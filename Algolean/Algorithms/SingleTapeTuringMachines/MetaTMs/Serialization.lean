@@ -142,25 +142,25 @@ private theorem finishEncoding_spec (symbols : List Symbol) (code : Symbol → L
         (by simp [output, List.append_assoc]) label (origin + input.length - 1)
         (initial.steps + input.length +
           ending.length * (4 * suffix.length + 3) + ending.length + 1)]
-    case vc1 => exact ⟨hcfg, hpos⟩
-    case vc2 => simp_all
-    case vc3 =>
+    case vc1 | vc2 => assumption
+    case vc3 | vc4 | vc5 => simp_all
+    case vc6 | vc7 | vc8 =>
       cases hx : input.reverse
       all_goals simp_all [TMState.move, TMState.moveCost,
         BiTape.segment, BiTape.mirror, BiTape.moveLeft, sub_eq_add_neg]
-    case vc4 =>
+    case' vc9 | vc10 | vc11 =>
       simp_all [output, List.append_assoc]
-      lia
+    all_goals lia
   · intro _
     apply Std.WP.Triple.intro
     rintro initial current ⟨hcfg, hpos, hsteps⟩
     vcgen [writeLeft_spec header.reverse StackTape.nil (StackTape.mapSome output)
       label origin (initial.steps + 1)]
-    case vc1 =>
+    case vc1 | vc2 | vc3 =>
       simp_all [TMState.move, TMState.moveCost, BiTape.segment, BiTape.mirror, BiTape.moveRight]
-    case vc2 =>
+    case' vc4 | vc5 | vc6 =>
       simp_all [TMState.move, TMState.moveCost, output, List.append_assoc]
-      lia
+    all_goals lia
 
 /--
 This machine leaves `header`, the replaced input, `ending`, and the extra output parts in that
@@ -223,7 +223,7 @@ output cell. Its time bound uses the original input length and the total writing
       (elapsed + fieldsTimeFactor fields *
         (input.length + (fieldsWork fields).eval input.length + 1) ^ 2)]
   all_goals simp_all [serializerTimeFactor, W, Nat.add_mul]
-  all_goals lia
+  lia
 
 /--
 This constructs a machine with a proved polynomial time bound for writing the specified output.

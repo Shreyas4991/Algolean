@@ -121,7 +121,7 @@ private theorem writeFields_bound_spec (symbols : List Symbol)
   induction fields generalizing output elapsed with
   | nil =>
     vcgen [writeFields]
-    simp_all [fieldsWord, factor]
+    all_goals simp_all [fieldsWord, factor]
   | cons field fields ih =>
     obtain ⟨word, p⟩ := field
     have hwork : (fieldsWork ((word, p) :: fields)).eval input.length =
@@ -148,13 +148,14 @@ private theorem writeFields_bound_spec (symbols : List Symbol)
       lia
     vcgen [writeFields,
       writePolynomial_spec symbols word hcover p input output label origin elapsed,
-      ih (output ++ (List.replicate (p.eval input.length) word).flatten) hrestN
+      ih (output ++ (List.replicate (Polynomial.eval input.length p) word).flatten) hrestN
         (elapsed + (writePolynomialTime p).eval
-          (input.length + (output ++ (List.replicate (p.eval input.length) word).flatten).length +
-            word.length + p.eval input.length + 1))]
+          (input.length +
+            (output ++ (List.replicate (Polynomial.eval input.length p) word).flatten).length +
+              word.length + Polynomial.eval input.length p + 1))]
     all_goals simp_all [fieldsWord, List.append_assoc, eval_writePolynomialTime,
       factor, Nat.add_mul]
-    all_goals lia
+    lia
 
 /-- Writing all fields preserves the input and head position with the stated quadratic bound. -/
 @[spec] theorem writeFields_spec (symbols : List Symbol) (hcover : ∀ symbol, symbol ∈ symbols)
@@ -184,7 +185,7 @@ private theorem writeFields_bound_spec (symbols : List Symbol)
       _ = _ := by simp only [fieldsTimeFactor, mul_pow, Nat.mul_assoc]
   vcgen [writeFields_bound_spec symbols hcover fields input output N le_rfl label origin elapsed]
   all_goals simp_all [A]
-  all_goals lia
+  lia
 
 /--
 Writing all fields preserves the input and has a quadratic time bound in the input length,

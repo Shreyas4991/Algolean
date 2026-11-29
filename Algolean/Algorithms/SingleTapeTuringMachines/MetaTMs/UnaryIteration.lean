@@ -148,9 +148,8 @@ def forUnary (tm : SingleTapeTM Γ) (zero one tick : Γ) (unitTail : List Γ)
   have hl := length_incrementBits_le (encodingNatBool.encode index)
   vcgen [incrementLeft_spec zero one hne (encodingNatBool.encode index).reverse
     tail label origin initial.steps]
-  all_goals
-    simp_all [counterWord]
-    all_goals lia
+  all_goals simp_all [counterWord]
+  lia
 
 private theorem advance_spec (crossed rest : List Γ) (left tail : StackTape Γ)
     (label : Option tm.State) (origin : ℤ) (elapsed : Nat) :
@@ -220,9 +219,8 @@ private theorem step_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ) (unit
       incrementCounterWord_spec zero one hne index
         (StackTape.separateWords (before :: after :: extra)
           (StackTape.mapSome (output (index + 1)))) label position (steps + bound)]
-    all_goals
-      simp_all [before, after]
-      all_goals lia
+    all_goals simp_all [before, after]
+    lia
   have hu : unaryWord (tick :: unitTail) (rest + 1) =
       tick :: (unitTail ++ unaryWord (tick :: unitTail) rest) := by
     simp [unaryWord, List.replicate_succ]
@@ -240,10 +238,9 @@ private theorem step_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ) (unit
     (bound + 4 * index.size + 5) label label origin elapsed (by
       intro position steps
       simpa [tail, resultTail, counterWord] using hcompound position steps)]
-  all_goals
-    simp_all [loopTape, before, after, tail, resultTail, counterWord]
-    all_goals ring_nf at *
-    all_goals lia
+  all_goals simp_all [loopTape, before, after, tail, resultTail, counterWord]
+  ring_nf at *
+  lia
 
 private theorem loop_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ) (unitTail : List Γ)
     (count : Nat) (extra : List (List Γ)) (output : Nat → List Γ) (label : Option tm.State)
@@ -264,7 +261,7 @@ private theorem loop_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ) (unit
     subst index
     unfold loop
     vcgen [Spec.while_false_spec]
-    simp_all [loopTape, unaryWord, BiTape.segment]
+    all_goals simp_all [loopTape, unaryWord, BiTape.segment]
   | succ rest ih =>
     have hu : unaryWord (tick :: unitTail) (rest + 1) =
         (tick :: unitTail) ++ unaryWord (tick :: unitTail) rest := by
@@ -287,11 +284,10 @@ private theorem loop_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ) (unit
       step_spec zero one hne tick unitTail count index rest (by lia) extra output label
         action bound haction origin elapsed,
       ha, ih (index + 1) (by lia) (origin + (unitTail.length + 1 : Nat)) (elapsed + total)]
-    all_goals
-      simp_all [loopTape, unaryWord, List.reverse_append,
-        StackTape.prepend_append, visit, total, BiTape.segment]
-      all_goals ring_nf at *
-      all_goals lia
+    all_goals simp_all [loopTape, unaryWord, List.reverse_append,
+      StackTape.prepend_append, visit, total, BiTape.segment]
+    all_goals ring_nf at *
+    all_goals lia
 
 private theorem finish_spec (zero one tick : Γ) (unitTail : List Γ) (count : Nat)
     (extra : List (List Γ)) (output : List Γ) (label : Option tm.State)
@@ -320,11 +316,10 @@ private theorem finish_spec (zero one tick : Γ) (unitTail : List Γ) (count : N
     eraseRight_segment_spec StackTape.nil (StackTape.prepend input (StackTape.cons none tail))
       counter label (origin - (counter.length + 1 : Nat))
       (initial.steps + input.length + 2 + counter.length + 3)]
-  all_goals
-    simp_all [loopTape, input, counter, tail, counterWord, unaryWord,
-      List.length_flatten, TMState.move, TMState.moveCost]
-    all_goals ring_nf at *
-    all_goals lia
+  all_goals simp_all [loopTape, input, counter, tail, counterWord, unaryWord,
+    List.length_flatten, TMState.move, TMState.moveCost]
+  all_goals ring_nf at *
+  lia
 
 /--
 The loop calls the same action at positions zero through `count - 1`, with the counter stored
@@ -351,9 +346,8 @@ the original head position. The action's bound gives the stated bound for the wh
       haction 0 count (by simp) origin elapsed,
     finish_spec zero one tick unitTail count extra (output count) label origin
       (elapsed + count * (bound + 8 * (unitTail.length + 2) * (count + 1)))]
-  all_goals
-    simp_all [loopTape, unaryWord, forUnaryMoves, List.length_flatten]
-    all_goals ring_nf at *
-    all_goals lia
+  all_goals simp_all [loopTape, unaryWord, forUnaryMoves, List.length_flatten]
+  ring_nf at *
+  lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

@@ -250,7 +250,7 @@ private theorem writeItems_spec (zero one : Γ) (hne : zero ≠ one)
   induction items generalizing output elapsed with
   | nil =>
     vcgen [writeItems]
-    simp_all [weight]
+    all_goals simp_all [weight]
   | cons item items ih =>
     have hl := itemWord_length_le code width hwidth bits item
     have hfirst : bits.length + regionSpan parts + output.length +
@@ -268,7 +268,9 @@ private theorem writeItems_spec (zero one : Γ) (hne : zero ≠ one)
       ih (output ++ itemWord code bits item) hrest
         (elapsed + itemWeight width item * (bits.length + 1) * limit)]
     all_goals
-      simp_all [weight, List.append_assoc]; ring_nf at *; lia
+      simp_all [weight, List.append_assoc]
+    ring_nf at *
+    lia
 
 private def items (formula : CNF Γ) : List (Option (Literal Γ)) :=
   formula.flatMap fun clause => clause.map some ++ [none]
