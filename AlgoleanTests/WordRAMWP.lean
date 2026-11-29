@@ -161,10 +161,10 @@ example (s : RAMState 8 2) (fuel : Nat) :
     ⟨s, fuel + 1⟩ ((nop_spec s fuel).le_wp _ rfl)
   cases hr : Prog.evalStateM (FreeM.lift (.nop : WordRAM 8 2 Unit)) timeAndSpaceCost ⟨s, fuel + 1⟩
   · simp only [Prog.evalStateM_lift] at hr
-    simp [wp, WP.wpTrans, StateT.run, hr] at hw
+    simp [wp, WP.trans, StateT.run, hr] at hw
   · rename_i pair
     simp only [Prog.evalStateM_lift] at hr
-    exact ⟨pair.2, by cases pair.1; rfl, by simpa [wp, WP.wpTrans, StateT.run, hr] using hw⟩
+    exact ⟨pair.2, by cases pair.1; rfl, by simpa [wp, WP.trans, StateT.run, hr] using hw⟩
 
 end Evaluation
 

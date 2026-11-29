@@ -51,8 +51,8 @@ def toStateT [Functor m] [Add Cost] (x : AddWriterT Cost m α) : StateT Cost m �
 /-- Writer weakest preconditions expose accumulated cost before the underlying assertions. -/
 instance [Functor m] [Add Cost] [WP (m (α × Cost)) (α × Cost) Pred EPred] :
     WP (AddWriterT Cost m α) α (Cost → Pred) EPred where
-  wpTrans x := WP.wpTrans x.toStateT
-  wp_trans_monotone x := WP.wp_trans_monotone x.toStateT
+  trans x := WP.trans x.toStateT
+  trans_monotone x := WP.trans_monotone x.toStateT
 
 /-- The cost-accumulator interpretation respects pure and bind. -/
 instance [Monad m] [AddMonoid Cost] [WPMonad m Pred EPred] :
@@ -85,7 +85,7 @@ theorem wp_eq_wp_toStateT [Functor m] [Add Cost] [WP (m (α × Cost)) (α × Cos
       match x.run s with
       | none => E ()
       | some (result, final) => Q result.ret (initial + result.tell) final := by
-  dsimp [wp_eq_wp_toStateT, wp, WP.wpTrans, toStateT, PredTrans.pushArg]
+  dsimp [wp_eq_wp_toStateT, wp, WP.trans, toStateT, PredTrans.pushArg]
   simp only [StateT.run_map]
   dsimp only [StateT.run]
   cases x.run s <;> rfl

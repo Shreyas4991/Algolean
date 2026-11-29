@@ -74,7 +74,7 @@ sending `a` to the expected value of `f` under `q a`. -/
 theorem tsum_bind_mul (p : PMF α) (q : α → PMF β) (f : β → ℝ≥0∞) :
     ∑' b, p.bind q b * f b = ∑' a, p a * ∑' b, q a b * f b := by
   simp_rw [bind_apply, ← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left, mul_assoc]
-  exact ENNReal.tsum_comm
+  exact tsum_comm
 
 /-- The expected value of `f` under `p.map g` is the expected value of `f ∘ g` under `p`. -/
 theorem tsum_map_mul (p : PMF α) (g : α → β) (f : β → ℝ≥0∞) :
@@ -86,13 +86,13 @@ theorem tsum_map_mul (p : PMF α) (g : α → β) (f : β → ℝ≥0∞) :
 value of `p`. -/
 theorem tsum_map_add_left_mul (p : PMF ℕ) (c : ℕ) :
     ∑' k, p.map (c + ·) k * k = c + ∑' k, p k * k := by
-  simp_rw [tsum_map_mul, Nat.cast_add, mul_add, ENNReal.tsum_add, tsum_mul_const]
+  simp_rw [tsum_map_mul, Nat.cast_add, mul_add, tsum_add, tsum_mul_const]
 
 /-- For `p q : PMF ℕ`, the expected value of the sum of independent draws from `p` and `q` is the
 sum of their expected values. -/
 theorem tsum_bind_map_add_mul (p q : PMF ℕ) :
     ∑' k, (p.bind fun a => q.map (a + ·)) k * k = ∑' k, p k * k + ∑' k, q k * k := by
-  simp_rw [tsum_bind_mul, tsum_map_add_left_mul, mul_add, ENNReal.tsum_add, tsum_mul_const]
+  simp_rw [tsum_bind_mul, tsum_map_add_left_mul, mul_add, tsum_add, tsum_mul_const]
 
 end PMF
 
@@ -116,8 +116,8 @@ deterministic `Model` does.
 
 /-- Support-based weakest-precondition interpretation of a `PMF`. -/
 instance instWPPMF : WP (PMF α) α Prop EStack⟨⟩ where
-  wpTrans x := ⟨fun Q _ => ∀ a ∈ x.support, Q a⟩
-  wp_trans_monotone x := by
+  trans x := ⟨fun Q _ => ∀ a ∈ x.support, Q a⟩
+  trans_monotone x := by
     intro Q Q' E E' _ hQ h a ha
     exact hQ a (h a ha)
 
