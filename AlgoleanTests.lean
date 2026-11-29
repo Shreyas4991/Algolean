@@ -32,6 +32,7 @@ public import AlgoleanTests.ResourceBounds
 public import AlgoleanTests.SAT
 public import AlgoleanTests.Serialization
 public import AlgoleanTests.SingleTapeNTM
+public import AlgoleanTests.SingleTapeNTMSyntax
 public import AlgoleanTests.SingleTapeTMAlphabet
 public import AlgoleanTests.SingleTapeTMAlphabetReduction
 public import AlgoleanTests.SingleTapeTMComposition

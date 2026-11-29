@@ -147,6 +147,7 @@ public import Algolean.Models.ReadWriteVec
 public import Algolean.Models.RobertsonWebb
 public import Algolean.Models.SingleTapeNTM
 public import Algolean.Models.SingleTapeNTM.Solves
+public import Algolean.Models.SingleTapeNTMSyntax
 public import Algolean.Models.SingleTapeTM
 public import Algolean.Models.SingleTapeTM.Alphabet.Basic
 public import Algolean.Models.SingleTapeTM.Alphabet.Block

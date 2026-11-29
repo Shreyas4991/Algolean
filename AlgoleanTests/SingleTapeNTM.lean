@@ -7,6 +7,7 @@ Authors: Shreyas Srinivas
 module
 
 public import Algolean.Models.SingleTapeNTM.Solves
+public import Algolean.Models.SingleTapeNTMSyntax
 
 /-!
 # Branches, nested choices, and unfinished computations
@@ -22,6 +23,7 @@ namespace AlgoleanTests.SingleTapeNTM
 
 open Algolean.Algorithms Cslib Cslib.Turing
 open NTMQuery
+open scoped NTMQuery
 
 /-- Finite control for the example programs. -/
 abbrev machine : SingleTapeTM Bool where
@@ -30,11 +32,15 @@ abbrev machine : SingleTapeTM Bool where
   tr _ symbol := (⟨symbol, none⟩, none)
 
 /-- A write reuses the existing deterministic instruction. -/
-def writeBit (bit : Bool) : Prog (NTMQuery machine) Unit :=
-  FreeM.lift (.write (some bit))
+def writeBit (bit : Bool) : Prog (NTMQuery machine) Unit := do [NTMQuery machine]
+  tape ←ₜ some bit
 
 /-- Either output is possible on the empty input. -/
-def eitherBit : Prog (NTMQuery machine) Unit := choose (writeBit true) (writeBit false)
+def eitherBit : Prog (NTMQuery machine) Unit := do [NTMQuery machine]
+  chooseₜ
+    writeBit true
+  orₜ
+    writeBit false
 
 example : (execute (fun _ => true) 2 eitherBit (NTMState.init machine [])).map
     (fun (result, final) =>
@@ -50,7 +56,11 @@ example : (execute (fun _ => false) 2 eitherBit (NTMState.init machine [])).map
 example : execute (fun _ => true) 1 eitherBit (NTMState.init machine []) = none := rfl
 
 /-- The inner choice consumes the second bit, rather than reusing the first. -/
-def nested : Prog (NTMQuery machine) Unit := choose eitherBit (writeBit true)
+def nested : Prog (NTMQuery machine) Unit := do [NTMQuery machine]
+  chooseₜ
+    eitherBit
+  orₜ
+    writeBit true
 
 example : (execute (fun n => n == 0) 3 nested (NTMState.init machine [])).map
     (fun (result, final) =>
@@ -58,9 +68,12 @@ example : (execute (fun n => n == 0) 3 nested (NTMState.init machine [])).map
     some (some false, 2, 2) := rfl
 
 /-- A loop can choose whether to move right or change its control state to exit. -/
-def moveOrExit : Prog (NTMQuery machine) Unit :=
-  whileLoop (.stateIs (some true))
-    (choose (FreeM.lift (.move .Right)) (FreeM.lift (.update false)))
+def moveOrExit : Prog (NTMQuery machine) Unit := do [NTMQuery machine]
+  whileₜ (state =ₜ some true) do
+    chooseₜ
+      moveₜ .Right
+    orₜ
+      state ←ₜ false
 
 example : (execute (fun n => n == 0) 7 moveOrExit (NTMState.init machine [])).map
     (fun (result, final) =>
@@ -69,8 +82,11 @@ example : (execute (fun n => n == 0) 7 moveOrExit (NTMState.init machine [])).ma
     some (3, 2, 1, some false, 2) := rfl
 
 /-- The tape test does not consume a choice bit before entering its chosen block. -/
-def testThenChoose : Prog (NTMQuery machine) Unit :=
-  branch (.tapeIs none) eitherBit (writeBit true)
+def testThenChoose : Prog (NTMQuery machine) Unit := do [NTMQuery machine]
+  ifₜ tape =ₜ none then
+    eitherBit
+  else
+    writeBit true
 
 example : (execute (fun n => n == 0) 3 testThenChoose (NTMState.init machine [])).map
     (fun (result, final) =>
@@ -78,7 +94,9 @@ example : (execute (fun n => n == 0) 3 testThenChoose (NTMState.init machine [])
     some (some true, 1, 1) := rfl
 
 /-- An empty loop keeps its condition true forever on the empty input. -/
-def forever : Prog (NTMQuery machine) Unit := whileLoop (.tapeIs none) (pure ())
+def forever : Prog (NTMQuery machine) Unit := do [NTMQuery machine]
+  whileₜ (tape =ₜ none) do
+    pure ()
 
 /-- No amount of interpreter fuel completes this loop, even though it makes no head moves. -/
 theorem forever_runs_out (choices : ℕ → Bool) (fuel index : ℕ) :
@@ -90,7 +108,11 @@ theorem forever_runs_out (choices : ℕ → Bool) (fuel index : ℕ) :
       SingleTapeTM.initCfg, BiTape.mk₁, BiTape.nil] using ih
 
 /-- One branch accepts; the other never finishes. -/
-def oneAcceptsOneLoops : Prog (NTMQuery machine) Unit := choose (writeBit true) forever
+def oneAcceptsOneLoops : Prog (NTMQuery machine) Unit := do [NTMQuery machine]
+  chooseₜ
+    writeBit true
+  orₜ
+    forever
 
 theorem partial_accepts : Accepts oneAcceptsOneLoops [] [true] := by
   refine ⟨fun _ => true, ⟨1, 0⟩,
