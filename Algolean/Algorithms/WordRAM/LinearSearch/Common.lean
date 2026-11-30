@@ -88,8 +88,8 @@ private theorem probe_spec (s : RAMState w 4) (initial : RAMCost w) (fuel : Nat)
   by_cases found : s.Memory (s.Registers index) = s.Registers key
   all_goals by_cases more : (s.Registers index).toNat < (s.Registers last).toNat
   all_goals vcgen [body, ifThenElse_test]
-  all_goals simp_all [hitState, advanceState, exhaustedState, index, value, one,
-    CmpOp.eval, BinOp.eval, add_assoc]
+  all_goals simp_all [hitState, advanceState, exhaustedState, index, value,
+    CmpOp.eval, UnOp.eval, add_assoc]
   all_goals grind
 
 /-- Finish decodes the answer, preserves memory, and costs one operation and two fuel units. -/
