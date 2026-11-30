@@ -62,7 +62,7 @@ def writeRight (tm : SingleTapeTM Symbol) : List Symbol → Prog (TMQuery tm) Un
     have hold : old = [] := List.eq_nil_of_length_eq_zero hlen
     subst old
     vcgen [writeRight]
-    simp_all
+    all_goals simp_all
   | cons symbol word ih =>
     cases old with
     | nil => simp at hlen
@@ -102,7 +102,7 @@ theorem writeRight_overwrite (left tail : StackTape Symbol) (word old suffix : L
   induction word generalizing left origin elapsed with
   | nil =>
     vcgen [writeRight]
-    simp_all
+    all_goals simp_all
   | cons symbol word ih =>
     vcgen [writeRight, ih (StackTape.cons (some symbol) left) (origin + 1) (elapsed + 1)]
     all_goals simp_all [TMState.write, TMState.move, TMState.moveCost,
@@ -144,7 +144,7 @@ def setLeftCell (tm : SingleTapeTM Symbol) (value : Option Symbol) : Prog (TMQue
         ⟨label, BiTape.segment (StackTape.cons value left) word tail⟩ ∧
         final.headPos = origin ∧ cost.steps = elapsed + 2 ⦄ := by
   vcgen [setLeftCell]
-  cases word <;> simp_all [TMState.move, TMState.write, TMState.moveCost,
+  all_goals cases word <;> simp_all [TMState.move, TMState.write, TMState.moveCost,
     BiTape.segment, BiTape.moveLeft, BiTape.moveRight, BiTape.write]
 
 /-- Changing the left neighboring cell preserves every other cell and uses two head moves. -/

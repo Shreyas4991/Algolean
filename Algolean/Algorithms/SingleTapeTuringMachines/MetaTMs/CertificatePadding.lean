@@ -172,14 +172,11 @@ private theorem body_spec (symbols : List Γ) (hsymbols : ∀ symbol, symbol ∈
   rintro initial current ⟨hcfg, hpos, hsteps⟩
   vcgen [body, eraseAndMove_spec,
     Spec.select_spec symbols (fun symbol => .tapeIs (some (.inl symbol)))
-      (copySymbol (tm := tm)) symbol (hsymbols symbol)]
-  constructor
-  · intro candidate
-    simp [TMState.move, TMState.write, hcfg, separated, BiTape.write, BiTape.moveRight,
-      eq_comm]
-  · vcgen [copySymbol_spec symbol first leftWord remaining gap label (origin + 1) (elapsed + 1)]
-    all_goals simp_all [TMState.move, TMState.write, TMState.moveCost, erase_advance_separated]
-    all_goals lia
+      (copySymbol (tm := tm)) symbol (hsymbols symbol),
+    copySymbol_spec symbol first leftWord remaining gap label (origin + 1) (elapsed + 1)]
+  all_goals simp_all [TMState.move, TMState.write, TMState.moveCost,
+    separated, BiTape.write, BiTape.moveRight, eq_comm]
+  all_goals lia
 
 private theorem body_missing_symbol_spec (symbols : List Γ) (next : Γ)
     (first : Extended Γ 1) (leftWord remaining : List (Extended Γ 1)) (gap : Nat)
@@ -193,7 +190,7 @@ private theorem body_missing_symbol_spec (symbols : List Γ) (next : Γ)
         ⟨label, separated (first :: leftWord) (gap + 1) remaining⟩ ∧
         final.headPos = origin + 1 ∧ cost.steps = elapsed + 1 ⦄ := by
   vcgen [body, eraseAndMove_spec, Spec.select_none_spec]
-  cases remaining <;> simp_all [TMState.move, TMState.write, TMState.moveCost,
+  all_goals cases remaining <;> simp_all [TMState.move, TMState.write, TMState.moveCost,
     separated, BiTape.write, BiTape.moveRight]
 
 private theorem process_exit_spec (symbols : List Γ) (next stop : Γ) (keep : Bool)
@@ -211,13 +208,10 @@ private theorem process_exit_spec (symbols : List Γ) (next stop : Γ) (keep : B
   cases keep <;>
     apply Std.WP.Triple.intro <;>
     rintro initial current ⟨hcfg, hpos, hsteps⟩ <;>
-    vcgen [process, Spec.while_false_spec]
-  all_goals
-    refine ⟨by simp [hcfg, separated, hnext], ?_⟩
-    dsimp only [binderNameHint]
-    vcgen [finish_spec true first leftWord gap remaining label origin elapsed,
+    vcgen [process, Spec.while_false_spec,
+      finish_spec true first leftWord gap remaining label origin elapsed,
       finish_spec false first leftWord gap remaining label origin elapsed]
-    all_goals simp_all [separated]
+  all_goals simp_all [separated]
 
 private def output (next stop : Γ) (leftWord remaining : List (Extended Γ 1)) :
     BiTape (Extended Γ 1) :=
@@ -407,9 +401,10 @@ It restores the head and uses at most `8 * (word.length + 2) ^ 2` moves.
       ((Alphabet.firstWord word).reverse.map .inl) (afterMarker word) 0 label
       (origin + (Alphabet.firstWord word).length + 1)
       (elapsed + (Alphabet.firstWord word).length + 1)]
-  case vc1 => simp_all [cursor_start]
-  case vc2 => simp_all [TMState.move, TMState.moveCost, cursor, separated, BiTape.moveRight]
-  case vc3 =>
+  case vc1 | vc2 | vc3 => simp_all [cursor_start]
+  case vc4 | vc5 | vc6 =>
+    simp_all [TMState.move, TMState.moveCost, cursor, separated, BiTape.moveRight]
+  case vc7 | vc8 | vc9 =>
     cases hd : Problems.CertificatePadding.decode next stop (Alphabet.firstWord (afterMarker word))
     all_goals simp_all [output, result, wordPair_encode, List.reverse_cons, List.map_reverse,
       show BiTape.mk₁ ([] : List (Extended Γ 1)) = BiTape.nil from rfl]

@@ -89,8 +89,7 @@ noncomputable def testOne (tm : SingleTapeTM Γ) [DecidableEq tm.State]
       (some ((bits.map (fun bit => if bit then one else zero)).foldl
         (oneTable one zeroFlag oneFlag manyFlag).next zeroFlag))
       (origin + bits.length) (elapsed + bits.length)]
-  all_goals
-    simp_all [oneTable_result zero one hne zeroFlag oneFlag manyFlag hfirst hlast]
-    all_goals lia
+  all_goals simp_all [oneTable_result zero one hne zeroFlag oneFlag manyFlag hfirst hlast]
+  lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

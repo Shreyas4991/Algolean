@@ -164,7 +164,7 @@ theorem writeAdvance_correct (s : TMState tm) (symbol : Option Symbol) :
       (s.headPos + 1) 1 := by
   apply Spec.runs
   vcgen [writeAdvance_spec]
-  simp_all [TMState.write, TMState.move, TMState.moveCost]
+  all_goals simp_all [TMState.write, TMState.move, TMState.moveCost]
 
 /--
 The rightward scan crosses the displayed `bits` and stops on the blank separating them from `tail`.
@@ -207,7 +207,7 @@ def seekLeftGap (tm : SingleTapeTM Symbol) : Prog (TMQuery tm) Unit := do [TMQue
   cases left with
   | nil =>
     vcgen [seekLeftGap, seekLeftBlank, Spec.while_false_spec]
-    simp_all [TMState.move, TMState.moveCost, sub_eq_add_neg]
+    all_goals simp_all [TMState.move, TMState.moveCost, sub_eq_add_neg]
   | cons bit left =>
     vcgen [seekLeftGap, seekLeftBlank_segment_spec base tail left bit bits
       label (origin - 1) (elapsed + 1)]
@@ -278,7 +278,7 @@ def shiftBitLeft (tm : SingleTapeTM Bool) (bit : Bool) : Prog (TMQuery tm) Unit 
         ⟨label, segment (StackTape.cons none (StackTape.cons (some bit) left)) bits tail⟩ ∧
         final.headPos = origin + 1 ∧ cost.steps = elapsed + 3 ⦄ := by
   vcgen [shiftBitLeft]
-  cases bits <;> simp_all [TMState.write, TMState.move, TMState.moveCost,
+  all_goals cases bits <;> simp_all [TMState.write, TMState.move, TMState.moveCost,
     BiTape.segment, BiTape.write, BiTape.moveLeft, BiTape.moveRight, add_assoc]
 
 /--
@@ -327,7 +327,7 @@ def shiftLeft (tm : SingleTapeTM Bool) : Prog (TMQuery tm) Unit := do [TMQuery t
   | nil =>
     unfold shiftLeft
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons bit bits ih =>
     unfold shiftLeft
     vcgen [Spec.while_step_spec (loop := shiftLeft tm) (hloop := rfl),
@@ -681,7 +681,7 @@ def copyLoop (tm : SingleTapeTM Bool) : Prog (TMQuery tm) Unit := do [TMQuery tm
   | nil =>
     unfold copyLoop
     vcgen [Spec.while_false_spec]
-    simp_all [layout]
+    all_goals simp_all [layout]
   | cons bit bits ih =>
     unfold copyLoop
     vcgen [Spec.while_step_spec (loop := copyLoop tm) (hloop := rfl),
@@ -692,7 +692,6 @@ def copyLoop (tm : SingleTapeTM Bool) : Prog (TMQuery tm) Unit := do [TMQuery tm
     all_goals cases bit
     all_goals simp_all [layout, List.append_assoc, add_assoc]
     all_goals ring_nf at *
-    all_goals simp_all
 
 /--
 The copying loop extends the processed prefix from `doneBits` to `doneBits ++ bits` while preserving

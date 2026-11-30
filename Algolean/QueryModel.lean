@@ -297,7 +297,7 @@ instance instHasHandlerOfModel [HasModel Q Cost] : HasHandler Q Prop EStack⟨�
 `Std.WP`'s WP of its `Id`-interpretation under that model — i.e. with what the program
 `eval`uates to. -/
 theorem Model.wp_eq_wp_interp (M : Model Q Cost) (P : Prog Q α) :
-    wpH M.handler P = WP.wpTrans (P.liftM (fun {_} q => (M.evalQuery q : Id _))) := by
+    wpH M.handler P = WP.trans (P.liftM (fun {_} q => (M.evalQuery q : Id _))) := by
   induction P using FreeM.induction with
   | pure a => rfl
   | lift_bind op k ih => exact ih (M.evalQuery op)

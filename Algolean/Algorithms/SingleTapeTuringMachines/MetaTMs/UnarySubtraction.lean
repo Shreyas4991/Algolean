@@ -100,21 +100,15 @@ private theorem subtractOne_spec (zero one : Γ) (hne : zero ≠ one)
   by_cases hzero : binaryValue bits.reverse = 0
   · vcgen [subtractOne, testZero_spec (tm := tm) zero one hne zeroFlag positiveFlag hflags
       bits tail label origin initial.steps, Spec.branch_false_spec]
-    case vc1 => simp_all [counterDigits]
-    case vc2 =>
-      refine ⟨by simp_all, ?_⟩
-      dsimp only [binderNameHint]
-      vcgen
-      simp_all [counterDigits, subtractDigits]
-      lia
+    all_goals simp_all [counterDigits, subtractDigits]
+    lia
   · have hcount := carryCount_le_length (bits.reverse.map Bool.not)
     vcgen [subtractOne, testZero_spec (tm := tm) zero one hne zeroFlag positiveFlag hflags
         bits tail label origin initial.steps,
       decrementLeft_spec (tm := tm) zero one hne bits (by lia) tail
         (some positiveFlag) origin (initial.steps + 2 * bits.length + 2)]
-    all_goals
-      simp_all [counterDigits, subtractDigits]
-      all_goals lia
+    all_goals simp_all [counterDigits, subtractDigits]
+    lia
 
 private noncomputable def visitSubtract (zero one : Γ) (zeroFlag positiveFlag ready : tm.State)
     (near : Nat) : Prog (TMQuery tm) Unit := do [TMQuery tm]
@@ -158,9 +152,8 @@ private theorem visitSubtract_spec (zero one : Γ) (hne : zero ≠ one)
       later before (some ready) (origin - before.length)
       (elapsed + before.length + 2 + (6 * bits.length + 6) + bits.length + bits.length +
         2 * (near.map List.length).sum + 4 * near.length + 4)]
-  all_goals
-    simp_all [later, counterDigits]
-    all_goals lia
+  all_goals simp_all [later, counterDigits]
+  lia
 
 /--
 This machine template subtracts one for each source repetition and stops decreasing at zero.
@@ -217,16 +210,14 @@ cells and the head position are preserved, and the number of counter digits is u
     have hnext : subtractDigits (subtractDigits bits index) 1 =
         subtractDigits bits (index + 1) := rfl
     vcgen [hv]
-    all_goals
-      simp_all [lefts, bound, regionSpan]
-      all_goals ring_nf at *
-      all_goals lia
+    all_goals simp_all [lefts, bound, regionSpan]
+    ring_nf at *
+    lia
   vcgen [subtractBlocks, forBlocks_spec tick unitTail count lefts (fun _ => tail) (some ready)
     (visitSubtract (tm := tm) zero one zeroFlag positiveFlag ready near.length)
     bound ha origin elapsed]
-  all_goals
-    simp_all [lefts, subtractBlocksMoves, bound, regionSpan]
-    all_goals ring_nf at *
-    all_goals lia
+  all_goals simp_all [lefts, subtractBlocksMoves, bound, regionSpan]
+  ring_nf at *
+  lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

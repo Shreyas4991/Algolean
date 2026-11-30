@@ -59,7 +59,7 @@ def appendBit (tm : SingleTapeTM Bool) (bit : Bool) : Prog (TMQuery tm) Unit := 
   vcgen [appendBit, seekRightBlank_spec [] bits label origin elapsed,
     seekLeftEnd_spec bits.reverse [bit] label (origin + bits.length) (elapsed + bits.length)]
   all_goals simp_all [TMState.write]
-  all_goals lia
+  lia
 
 /--
 Appending `bit` transforms `bits` into `bits ++ [bit]` and returns the head to its original
@@ -101,7 +101,7 @@ def complementRight (tm : SingleTapeTM Bool) : Prog (TMQuery tm) Unit := do [TMQ
   | nil =>
     unfold complementRight
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons bit right ih =>
     unfold complementRight
     vcgen [Spec.while_step_spec (loop := complementRight tm) (hloop := rfl), flipBit_spec,
@@ -149,7 +149,7 @@ def complementBlock (tm : SingleTapeTM Bool) : Prog (TMQuery tm) Unit := do [TMQ
     seekLeftEnd_spec (bits.map Bool.not).reverse [] label
       (origin + bits.length) (elapsed + bits.length)]
   all_goals simp_all
-  all_goals lia
+  lia
 
 /--
 Complementing the block replaces `bits` with `bits.map Bool.not` and restores the original head

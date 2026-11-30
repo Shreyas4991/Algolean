@@ -119,7 +119,7 @@ private theorem writeCell_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
       (output ++ pairWord code choice false (some (.inl yes))) size hs₂ label origin
       (elapsed + 10 * markedNumberBudget width size)]
   all_goals simp_all [cellWord, List.append_assoc]
-  all_goals lia
+  lia
 
 private def partWord (code : CodeSymbol → List Γ) (yes : Γ) (cells : Bool)
     (time position : Nat) : List Γ :=
@@ -181,6 +181,7 @@ private theorem writePart_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
       writeHeadLiteralAtTime tm zero one tick code true false false)
     time 0 positions states hpositions hstates input output (partWord code yes cells time)
     label size (20 * markedNumberBudget width size) hleaf (by simpa using hsize) origin elapsed]
+  all_goals simp_all
 
 private def finishFirstClause (tm : SingleTapeTM Γ) (code : CodeSymbol → List Γ) :
     Prog (TMQuery tm) Unit := appendAcross tm (code (.inr 3) ++ code (.inr 4)) 6
@@ -206,7 +207,7 @@ private theorem finishFirstClause_spec (tick : Γ) (code : CodeSymbol → List �
   simp only [List.length_cons, List.length_nil] at hs
   vcgen [finishFirstClause, hs]
   all_goals simp_all [selectionTape, markedUnaryTape, regionSpan]
-  all_goals lia
+  lia
 
 private def word (code : CodeSymbol → List Γ) (yes : Γ) (time positions : Nat) : List Γ :=
   (List.range positions).flatMap (partWord code yes false time) ++ code (.inr 3) ++ code (.inr 4) ++
@@ -250,9 +251,8 @@ private theorem atLastTime_spec (tick : Γ) (action : Prog (TMQuery tm) Unit)
     seekRightBlank_le_spec (tm := tm) StackTape.nil tail (before ++ [tick]) label origin elapsed,
     hm, seekLeftEnd_le_spec (tm := tm) StackTape.nil resultTail before.reverse [tick] label
       (origin + before.length) (elapsed + before.length + 2 + bound)]
-  all_goals
-    simp_all [TMState.move, TMState.moveCost, List.reverse_append]
-    all_goals lia
+  all_goals simp_all [TMState.move, TMState.moveCost, List.reverse_append]
+  all_goals lia
 
 private def writeLastParts (zero one tick : Γ) (code : CodeSymbol → List Γ) (yes : Γ) :
     Prog (TMQuery tm) Unit := do [TMQuery tm]
@@ -305,7 +305,7 @@ private theorem writeLastParts_spec (zero one : Γ) (hne : zero ≠ one) (tick :
       (elapsed + positionIterationMoves size (20 * markedNumberBudget width size) +
         4 * (size + 16))]
   all_goals simp_all [word, first, second, lastMoves, List.append_assoc]
-  all_goals lia
+  lia
 
 private theorem writeWords_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
     (code : CodeSymbol → List Γ) (width : Nat) (hwidth : ∀ symbol, (code symbol).length = width)
@@ -396,6 +396,6 @@ The displayed cubic polynomial bounds its number of head moves.
   have ht := lastMoves_le width size problem.time (by lia)
   vcgen [hs]
   all_goals simp_all only [word_eq_finalClauses]
-  all_goals lia
+  lia
 
 end Algolean.Algorithms.NPToSAT.FinalWriting

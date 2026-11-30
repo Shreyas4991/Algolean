@@ -215,6 +215,7 @@ preserved, and the head returns to the selected time cell.
         final.headPos = origin ∧ cost.steps ≤ elapsed + nestedMoves size bound 4 ⦄ := by
   vcgen [forRemainingChoices, descend1_spec tick action times positions states input output
     piece label size bound hleaf time timeRest htime hsize origin elapsed]
+  all_goals simp_all
 
 /--
 Every source word and the starting head position are restored. The output is the concatenation
@@ -259,9 +260,8 @@ of the fixed action's words in increasing order of all five indices.
     gcongr
     lia
   vcgen [forFiveChoices, hr]
-  all_goals
-    simp_all [layout, counterLeft, following, next, word, rowWord]
-    all_goals lia
+  all_goals simp_all [layout, counterLeft, following, next, word, rowWord]
+  lia
 
 /-- The five loops multiply their action's bound by a polynomial of degree five. -/
 theorem iterationMoves_le (size bound : Nat) :

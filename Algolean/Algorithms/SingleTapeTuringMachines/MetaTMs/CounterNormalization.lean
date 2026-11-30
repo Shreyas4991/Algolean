@@ -146,18 +146,17 @@ private theorem normalizeCounter_digits_spec (zero one : Γ) (hne : zero ≠ one
   | nil =>
     unfold normalizeCounter
     vcgen [Spec.while_false_spec]
-    simp_all [counterDigits]
+    all_goals simp_all [counterDigits]
   | cons bit bits ih =>
     cases bit
     · have hlength := (List.dropWhile_sublist (l := bits) (fun bit : Bool => !bit)).length_le
       unfold normalizeCounter
       vcgen [Spec.while_step_spec (loop := normalizeCounter tm zero) (hloop := rfl),
         ih (origin + 1) (elapsed + 1)]
-      all_goals
-        cases bits
-        all_goals simp_all [counterDigits, TMState.write, TMState.move, TMState.moveCost,
-          BiTape.segment, BiTape.moveRight, BiTape.write]
-        all_goals lia
+      all_goals cases bits
+      all_goals simp_all [counterDigits, TMState.write, TMState.move, TMState.moveCost,
+        BiTape.segment, BiTape.moveRight, BiTape.write]
+      all_goals lia
     · unfold normalizeCounter
       vcgen [Spec.while_false_spec]
       all_goals simp_all [counterDigits, Ne.symm hne]
@@ -187,6 +186,6 @@ the following words and control state, and makes at most one head move per origi
   have hlength := congrArg List.length (trimCounterBits bits)
   vcgen [normalizeCounter_digits_spec (tm := tm) zero one hne bits tail label origin elapsed]
   all_goals simp_all
-  all_goals lia
+  lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

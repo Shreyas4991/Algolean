@@ -58,14 +58,14 @@ private theorem decreaseIfPositive_spec (zero one : Γ) (hne : zero ≠ one)
   · vcgen [decreaseIfPositive, testZero_spec (tm := tm) zero one hne zeroState positiveState
       hstates bits tail label origin initial.steps, Spec.branch_false_spec]
     all_goals simp_all [counterDigits, subtractDigits]
-    all_goals lia
+    lia
   · have hcarry := carryCount_le_length (bits.reverse.map Bool.not)
     vcgen [decreaseIfPositive, testZero_spec (tm := tm) zero one hne zeroState positiveState
       hstates bits tail label origin initial.steps,
       decrementLeft_spec (tm := tm) zero one hne bits (by lia) tail (some positiveState)
         origin (initial.steps + 2 * bits.length + 2)]
     all_goals simp_all [counterDigits, subtractDigits]
-    all_goals lia
+    lia
 
 private noncomputable def indexedStep (zero one : Γ) (zeroState positiveState : tm.State)
     (near : Nat) (restore : Γ) : Prog (TMQuery tm) Unit := do [TMQuery tm]
@@ -158,9 +158,8 @@ private theorem indexedBody_nil_spec (symbols : List Γ) (zero one : Γ)
   apply Std.WP.Triple.intro
   rintro initial current ⟨hcfg, hpos, hb⟩
   vcgen [indexedBody, Spec.branch_true_spec]
-  refine ⟨by simp [hcfg], ?_⟩
-  vcgen
-  simp_all
+  all_goals simp_all
+
 
 private theorem indexedBody_cons_spec (symbols : List Γ)
     (hcover : ∀ symbol, symbol ∈ symbols) (zero one : Γ) (hne : zero ≠ one)
@@ -187,16 +186,12 @@ private theorem indexedBody_cons_spec (symbols : List Γ)
   dsimp only
   apply Std.WP.Triple.intro
   rintro initial current ⟨hcfg, hpos, hb⟩
-  vcgen [indexedBody, Spec.branch_false_spec]
-  refine ⟨by simp [hcfg], ?_⟩
-  vcgen [Spec.select_spec (tm := tm) symbols (fun symbol => .tapeIs (some symbol))
-    (indexedStep zero one zeroState positiveState near.length) restore (hcover restore)]
-  constructor
-  · intro candidate
-    simp [hcfg, eq_comm]
-  · vcgen [indexedStep_spec (tm := tm) zero one hne zeroState positiveState hstates restore
+  vcgen [indexedBody, Spec.branch_false_spec,
+    Spec.select_spec (tm := tm) symbols (fun symbol => .tapeIs (some symbol))
+      (indexedStep zero one zeroState positiveState near.length) restore (hcover restore),
+    indexedStep_spec (tm := tm) zero one hne zeroState positiveState hstates restore
       bits near before after tail label origin elapsed]
-    all_goals simp_all
+  all_goals simp_all [eq_comm]
 
 /--
 This states where the indexed reader stops. The head reaches the requested source position
@@ -278,7 +273,7 @@ private theorem indexedLoop_spec (symbols : List Γ) (hcover : ∀ symbol, symbo
       hstates near.length (BiTape.segment (StackTape.prepend before.reverse
         (counterLeft (counterDigits zero one bits) near)) [] tail) origin elapsed]
     all_goals simp_all [AtIndex]
-    all_goals lia
+    lia
   | cons symbol input ih =>
     let next := subtractDigits bits 1
     let view := BiTape.segment (StackTape.prepend before.reverse
@@ -301,7 +296,7 @@ private theorem indexedLoop_spec (symbols : List Γ) (hcover : ∀ symbol, symbo
         (hloop := rfl), hstep, hdone]
       all_goals simp only [hz, ite_true, subtractDigits] at *
       all_goals simp_all [view]
-      all_goals lia
+      lia
     · have hr := ih next (before ++ [symbol]) (by
         simp only [next, subtractDigits_length, List.length_append, List.length_singleton]
         simp only [List.length_cons] at hsize
@@ -348,7 +343,6 @@ noncomputable def seekCounterIndex (tm : SingleTapeTM Γ) [DecidableEq tm.State]
       _ = _ := by ring
   vcgen [seekCounterIndex, indexedLoop_spec (tm := tm) symbols hcover zero one hne
     zeroState positiveState hstates bits near before input tail size le_rfl origin elapsed]
-  all_goals simp_all
   all_goals lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

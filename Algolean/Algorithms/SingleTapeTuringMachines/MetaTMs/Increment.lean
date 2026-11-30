@@ -185,13 +185,13 @@ def carryRight (tm : SingleTapeTM Bool) : Prog (TMQuery tm) Unit := do [TMQuery 
   | nil =>
     unfold carryRight
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons bit bits ih =>
     cases bit with
     | false =>
       unfold carryRight
       vcgen [Spec.while_false_spec]
-      simp_all
+      all_goals simp_all
     | true =>
       unfold carryRight
       vcgen [Spec.while_step_spec (loop := carryRight tm) (hloop := rfl),
@@ -312,13 +312,13 @@ def carryLeft (counter : SingleTapeTM Γ) (zero one : Γ) :
   | nil =>
     unfold carryLeft
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons bit bits ih =>
     cases bit with
     | false =>
       unfold carryLeft
       vcgen [Spec.while_false_spec]
-      simp_all
+      all_goals simp_all
     | true =>
       unfold carryLeft
       vcgen [Spec.while_step_spec (loop := carryLeft counter zero one) (hloop := rfl),
@@ -327,7 +327,7 @@ def carryLeft (counter : SingleTapeTM Γ) (zero one : Γ) :
       all_goals simp_all [TMState.write, TMState.move, TMState.moveCost,
         BiTape.segment, BiTape.mirror, BiTape.write, BiTape.moveLeft,
         List.replicate_succ', StackTape.prepend_append, sub_eq_add_neg, add_assoc]
-      all_goals lia
+      lia
 
 /-- Propagating the carry preserves both neighboring regions and uses one move per changed bit. -/
 theorem carryLeft_correct (zero one : Γ) (hne : zero ≠ one)
@@ -395,13 +395,13 @@ The exact move count includes the scan, the carry, and both return scans.
         label origin elapsed,
       carryLeft_spec zero one hne (StackTape.cons none tail) StackTape.nil bits.reverse
         label (origin + bits.length - 1) (elapsed + bits.length + 1)]
-    case vc1 => simp_all [digit]
-    case vc2 =>
+    case vc1 | vc2 | vc3 => simp_all [digit]
+    case vc4 | vc5 | vc6 =>
       cases hx : (bits.map digit).reverse
       all_goals simp_all [digit, List.map_reverse, TMState.move, TMState.moveCost,
         BiTape.segment, BiTape.mirror, BiTape.moveLeft]
       all_goals lia
-    case vc3 =>
+    case vc7 | vc8 | vc9 =>
       rcases carryTail_shape bits.reverse with htail | ⟨rest, htail⟩
       all_goals simp_all [digit, count, higher, TMState.write,
         BiTape.segment, BiTape.mirror, BiTape.write]
@@ -433,7 +433,7 @@ theorem incrementLeft_correct (zero one : Γ) (hne : zero ≠ one) (bits : List 
   all_goals
     cases hcfg : s.config
     simp_all
-  all_goals lia
+  lia
 
 end LeftCounter
 

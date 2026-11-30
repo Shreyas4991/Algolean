@@ -136,10 +136,9 @@ private theorem atOtherFirstChoices_spec (tick : Γ) (action : Prog (TMQuery tm)
     (bound + 2 * positions + 6 + 2 * states + 6)
     (by simpa [firstLeft, last, resultLast, Nat.add_assoc] using hsecond) origin elapsed
   vcgen [atOtherFirstChoices, hfirst]
-  all_goals
-    simp_all [selectionTape, markedUnaryTape, left, last, resultLast, later, resultLater,
-      tail, resultTail, List.replicate_succ, StackTape.separateWords]
-    all_goals lia
+  all_goals simp_all [selectionTape, markedUnaryTape, left, last, resultLast, later, resultLater,
+    tail, resultTail, List.replicate_succ, StackTape.separateWords]
+  lia
 
 /--
 This states what the fixed action writes at one simulated tape position. The other position
@@ -211,13 +210,13 @@ def forSelectedTimePositions (tm : SingleTapeTM Γ) (tick : Γ)
       have hs : states - 1 ≤ size := by lia
       vcgen [hrun]
       all_goals simp_all [selectionTape, List.range_succ, List.append_assoc]
-      all_goals lia) origin elapsed
+      lia) origin elapsed
   have hwork : positions * (bound + 6 * size + 18 + 2) + 2 * timeRest + 8 ≤
       positionIterationMoves size bound := by
     dsimp [positionIterationMoves]
     gcongr <;> lia
   vcgen [forSelectedTimePositions, hr]
   all_goals simp_all [selectionTape]
-  all_goals lia
+  lia
 
 end Algolean.Algorithms.NPToSAT.PositionIteration

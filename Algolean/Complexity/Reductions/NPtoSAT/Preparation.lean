@@ -56,15 +56,14 @@ private theorem seekSeparator_spec (tick separator : Γ) (hne : tick ≠ separat
   | zero =>
     unfold seekRightSymbol
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | succ count ih =>
     unfold seekRightSymbol
     vcgen [Spec.while_step_spec (loop := seekRightSymbol tm separator) (hloop := rfl),
       ih (StackTape.cons (some tick) left) (origin + 1) (elapsed + 1)]
-    all_goals
-      simp_all [List.replicate_succ, TMState.move, TMState.moveCost,
-        List.reverse_cons, StackTape.prepend_append]
-      all_goals lia
+    all_goals simp_all [List.replicate_succ, TMState.move, TMState.moveCost,
+      List.reverse_cons, StackTape.prepend_append]
+    all_goals lia
 
 private def splitFields (tm : SingleTapeTM Γ) (separator : Γ) : Nat → Prog (TMQuery tm) Unit
   | 0 => pure ()
@@ -94,7 +93,7 @@ private theorem splitFields_spec (tick separator : Γ) (hne : tick ≠ separator
   | nil =>
     simp only [List.length_nil, splitFields]
     vcgen
-    simp_all [joined, splitMoves]
+    all_goals simp_all [joined, splitMoves]
   | cons next rest ih =>
     let firstWord := List.replicate first tick
     let later := StackTape.separateWords (rest.map fun count => List.replicate count tick) tail
@@ -110,9 +109,8 @@ private theorem splitFields_spec (tick separator : Γ) (hne : tick ≠ separator
       hi,
       previousRegion_le_spec (tm := tm) left firstWord (List.replicate next tick) later label
         (origin + first + 1) (elapsed + first + 1 + splitMoves next rest)]
-    all_goals
-      simp_all [firstWord, later, splitMoves, TMState.write, TMState.move, TMState.moveCost]
-      all_goals lia
+    all_goals simp_all [firstWord, later, splitMoves, TMState.write, TMState.move, TMState.moveCost]
+    lia
 
 private noncomputable def fieldParts (tick separator : Γ) (first : Polynomial Nat)
     (rest : List (Polynomial Nat)) : List (List Γ × Polynomial Nat) :=
@@ -188,11 +186,10 @@ private theorem writeBounds_spec (symbols : List Γ) (hcover : ∀ symbol, symbo
     hs,
     previousRegion_le_spec (tm := tm) StackTape.nil input firstWord
       (StackTape.separateWords words StackTape.nil) label (origin + input.length + 1)
-      (clock + input.length + 1 + splitMoves (first.eval input.length)
-        (rest.map fun p => p.eval input.length))]
-  all_goals
-    simp_all [raw, firstWord, words, work, clock, fieldParts_word, BiTape.segment_start]
-    all_goals lia
+      (clock + input.length + 1 + splitMoves (Polynomial.eval input.length first)
+        (rest.map fun p => Polynomial.eval input.length p))]
+  all_goals simp_all [raw, firstWord, words, work, clock, fieldParts_word, BiTape.segment_start]
+  all_goals lia
 
 private def createDestination (tm : SingleTapeTM Γ) (tick : Γ) (count : Nat) :
     Prog (TMQuery tm) Unit := do [TMQuery tm]
@@ -222,9 +219,8 @@ private theorem createDestination_spec (tick : Γ) (input : List Γ) (words : Li
         BiTape.segment left [tick] StackTape.nil := rfl
   have hstack : StackTape.cons (some tick) StackTape.nil = StackTape.mapSome [tick] := rfl
   vcgen [createDestination, hr, hl]
-  all_goals
-    simp_all [counterRight, TMState.write, regionSpan]
-    all_goals lia
+  all_goals simp_all [counterRight, TMState.write, regionSpan]
+  lia
 
 private theorem copyInput_spec (symbols : List Γ) (hcover : ∀ symbol, symbol ∈ symbols)
     (input : List Γ) (words : List (List Γ)) (tick : Γ) (label : Option tm.State)
@@ -316,12 +312,11 @@ private theorem copyAndFrame_spec (symbols : List Γ) (hcover : ∀ symbol, symb
   dsimp only [words] at hd hc hr hl
   vcgen [copyAndFrame, hd, hc,
     hr, hn, hl, he]
-  all_goals
-    simp_all [clock₁, clock₂, clock₃, clock₄, clock₅, travel, framed, words,
-      counterRight, counterLeft, TMState.write,
-      copyBitsMoves, regionSpan, List.map_append, List.sum_append, Nat.add_assoc]
-    all_goals ring_nf at *
-    all_goals lia
+  all_goals simp_all [clock₁, clock₂, clock₃, clock₄, clock₅, travel, framed, words,
+    counterRight, counterLeft, TMState.write,
+    copyBitsMoves, regionSpan, List.map_append, List.sum_append, Nat.add_assoc]
+  all_goals ring_nf at *
+  all_goals lia
 
 omit [Inhabited Γ] [Fintype Γ] [DecidableEq Γ] in
 private theorem fieldParts_work (tick separator : Γ) (first : Polynomial Nat)
@@ -423,6 +418,6 @@ input. The output contains only its temporary symbol, and the head starts the fi
   simp only [List.length_cons, List.length_map, counts] at hframe
   vcgen [prepare, hwrite, hframe]
   all_goals simp_all [layout, firstMoves, words, counts, work, Nat.add_assoc]
-  all_goals lia
+  lia
 
 end Algolean.Algorithms.NPToSAT.Preparation

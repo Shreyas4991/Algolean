@@ -67,7 +67,7 @@ def seekRightSymbol (tm : SingleTapeTM Symbol) (symbol : Symbol) : Prog (TMQuery
   | nil =>
     unfold seekRightSymbol
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons first crossed ih =>
     have hparts : symbol ≠ first ∧ symbol ∉ crossed := by simpa using hprefix
     unfold seekRightSymbol
@@ -117,7 +117,7 @@ def seekRightBlank (tm : SingleTapeTM Symbol) : Prog (TMQuery tm) Unit := do [TM
   | nil =>
     unfold seekRightBlank
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons bit right ih =>
     unfold seekRightBlank
     vcgen [Spec.while_step_spec (loop := seekRightBlank tm) (hloop := rfl),
@@ -151,7 +151,7 @@ theorem seekRightBlank_le_spec (left tail : StackTape Symbol) (right : List Symb
   vcgen [seekRightBlank_segment_spec (StackTape.mapSome left) StackTape.nil right
     label origin elapsed]
   all_goals simp_all [cursor, BiTape.segment]
-  all_goals split <;> simp_all
+  split <;> simp_all
 
 /--
 Starting from `cursor left right`, the rightward scan crosses every symbol of `right` and stops on
@@ -190,7 +190,7 @@ private theorem seekLeftBlank_blank_spec (view : BiTape Symbol) (hblank : view.h
         final.headPos = origin ∧ cost.steps = elapsed ⦄ := by
   unfold seekLeftBlank
   vcgen [Spec.while_false_spec]
-  simp_all
+  all_goals simp_all
 
 /-- The scan stops on the blank before the word and preserves the regions on both sides. -/
 @[spec] theorem seekLeftBlank_segment_spec (base tail : StackTape Symbol)
@@ -280,7 +280,7 @@ def seekLeftEnd (tm : SingleTapeTM Symbol) : Prog (TMQuery tm) Unit := do [TMQue
       label (origin - 1) (elapsed + 1)]
     all_goals simp_all [TMState.move, TMState.moveCost, List.reverse_cons,
       List.append_assoc, sub_eq_add_neg, add_assoc]
-    all_goals lia
+    lia
 
 /-- Returning to the word's beginning preserves the tape and increases the upper time bound. -/
 theorem seekLeftEnd_le_spec (base tail : StackTape Symbol) (left right : List Symbol)
@@ -390,6 +390,6 @@ prefix must initially be blank, and the prefix itself must stay unchanged.
     seekRightBlank_le_spec (tm := tm) resultLeft resultTail crossed result
       (origin - crossed.length) (elapsed + crossed.length + 2 + bound)]
   all_goals simp_all
-  all_goals lia
+  lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

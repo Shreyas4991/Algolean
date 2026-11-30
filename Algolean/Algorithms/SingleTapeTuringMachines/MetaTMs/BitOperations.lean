@@ -69,6 +69,6 @@ theorem flipBit_correct (s : TMState tm) :
       s.headPos 0 := by
   apply Spec.runs
   vcgen [flipBit_spec]
-  simp_all
+  all_goals simp_all
 
 end Algolean.Algorithms.SingleTapeTuringMachines

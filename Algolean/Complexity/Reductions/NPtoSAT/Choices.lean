@@ -174,12 +174,11 @@ It returns to the first symbol of the time bound within the stated bound on head
   dsimp only [preserved, later, times, positions, states] at hc ht
   simp only [List.length_cons, List.length_nil] at hc ht
   vcgen [writeChoices, hc, he, hh, ht]
-  all_goals
-    simp_all [Preparation.layout, CertificateChoices.layoutAcross, HeadChoices.AtInput,
-      TapeChoices.AtInput, TapeChoices.layout, ChoiceIteration.layout, unaryWord,
-      preserved, later, times, positions, states, first, second, cert, head, cells,
-      clock₁, clock₂, clock₃, certificateTime,
-      headTime, origin', timeBound, Nat.add_assoc, List.append_assoc]
-    all_goals lia
+  all_goals simp_all [Preparation.layout, CertificateChoices.layoutAcross, HeadChoices.AtInput,
+    TapeChoices.AtInput, TapeChoices.layout, ChoiceIteration.layout, unaryWord,
+    preserved, later, times, positions, states, first, second, cert, head, cells,
+    clock₁, clock₂, clock₃, certificateTime,
+    headTime, origin', timeBound, Nat.add_assoc, List.append_assoc]
+  all_goals lia
 
 end Algolean.Algorithms.NPToSAT.Choices

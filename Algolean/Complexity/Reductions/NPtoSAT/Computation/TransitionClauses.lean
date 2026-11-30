@@ -217,7 +217,12 @@ private theorem controlClauses_satisfied (problem : BoundedVerification Γ)
   simp only [CNF.satisfiedBy_iff_forall_clause, List.forall_mem_map, List.forall_mem_filter]
   simp only [List.mem_finRange, forall_const, mem_controlChoices, Finset.mem_toList,
     Finset.mem_univ, decide_eq_true_eq, Clause.forbid_satisfiedBy, List.forall_mem_cons]
-  grind
+  constructor
+  · intro h time first symbol second hfirst hsymbol hsecond
+    by_contra hnot
+    exact h time first symbol second hnot ⟨hfirst, hsymbol, hsecond, by simp⟩
+  · intro h time first symbol second hnot ⟨hfirst, hsymbol, hsecond, _⟩
+    exact hnot (h time first symbol second hfirst hsymbol hsecond)
 
 private theorem unchangedClauses_satisfied (problem : BoundedVerification Γ)
     (assignment : Variable problem → Bool) :

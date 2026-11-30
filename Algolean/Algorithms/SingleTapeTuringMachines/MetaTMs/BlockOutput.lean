@@ -116,8 +116,7 @@ theorem onFollowingBlocks_append_spec (tick : Γ) (action : Prog (TMQuery tm) Un
     (count * (bound + 2) + 2) (by
       simpa [inside, counterLeft, left, tail, resultTail, Nat.add_assoc] using ha) origin elapsed
   vcgen [hr]
-  all_goals
-    simp_all [markedUnaryTape, left, tail, resultTail, StackTape.separateWords]
-    all_goals lia
+  all_goals simp_all [markedUnaryTape, left, tail, resultTail, StackTape.separateWords]
+  lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

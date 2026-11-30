@@ -297,9 +297,9 @@ private theorem checkLiteral_correct (positive : Bool) (name : Variable) (betwee
       (some (.inl (.value (Certificate.assignment certificate name)))) (s.headPos + 1)
       (1 + b.steps), finishLiteral]
   all_goals cases hcfg : s.config
+  all_goals cases positive <;> cases hvalue : Certificate.assignment certificate name
   all_goals simp_all [initial, W, TMState.move, TMState.write, TMState.moveCost,
     cursor, BiTape.write, BiTape.moveRight, literalState, Literal.eval, add_assoc]
-  all_goals split <;> simp_all
   all_goals lia
 
 /-- Erasing a clause's remaining literals stops after its separating symbol. -/
@@ -661,11 +661,10 @@ theorem evaluate_correct (formula : CNF Variable) (certificate : Certificate)
     eraseRight_spec (tm := machine) (tailWord [formulaEnd] certificate) StackTape.nil
       (some (resultState (CNF.eval formula (Certificate.assignment certificate))))
       (s.headPos + ((formulaSymbols formula).length - 1 : ℕ)) a.steps]
-  all_goals
-    have hlength := formula_length formula
-    cases hv : CNF.eval formula (Certificate.assignment certificate)
-    all_goals simp_all [resultState, TMState.write, BiTape.write, BiTape.segment,
-      BiTape.nil, BiTape.mk₁, cursor, tailWord, n, input]
-    all_goals lia
+  all_goals have hlength := formula_length formula
+  all_goals cases hv : CNF.eval formula (Certificate.assignment certificate)
+  all_goals simp_all [resultState, TMState.write, BiTape.write, BiTape.segment,
+    BiTape.nil, BiTape.mk₁, cursor, tailWord, n, input]
+  all_goals lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines.SAT.Evaluation

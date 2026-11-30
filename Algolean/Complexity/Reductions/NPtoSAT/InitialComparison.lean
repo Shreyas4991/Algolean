@@ -131,8 +131,7 @@ private theorem comparisonMoves_le (first second current before between size : N
         simpa [tail, visitMoves, crossed, word, selected, Nat.add_assoc] using
           (ha position steps)) origin elapsed
   vcgen [compare, hr]
-  all_goals
-    simp_all [AtPair, pairTape, near, parts, current, word, selected]
-    all_goals lia
+  all_goals simp_all [AtPair, pairTape, near, parts, current, word, selected]
+  lia
 
 end Algolean.Algorithms.NPToSAT.InitialComparison

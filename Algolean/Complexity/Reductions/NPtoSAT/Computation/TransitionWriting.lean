@@ -153,7 +153,7 @@ private theorem writeUnchangedSymbols_spec (zero one : Γ) (hne : zero ≠ one) 
   induction symbols generalizing output elapsed with
   | nil =>
     vcgen [writeUnchangedSymbols]
-    simp_all [unchangedSymbolsWord]
+    all_goals simp_all [unchangedSymbolsWord]
   | cons symbol rest ih =>
     have hfirst : choice.size + input.length +
         (output ++ tapeUpdateWord code choice true symbol symbol).length + 32 ≤ size := by
@@ -169,7 +169,7 @@ private theorem writeUnchangedSymbols_spec (zero one : Γ) (hne : zero ≠ one) 
       ih (output ++ tapeUpdateWord code choice true symbol symbol) hrest
         (elapsed + tapeUpdateTime width size)]
     all_goals simp_all [unchangedSymbolsWord, List.append_assoc, Nat.succ_mul]
-    all_goals lia
+    lia
 
 private def whenPreviousBlank (action : Prog (TMQuery tm) Unit) : Prog (TMQuery tm) Unit :=
     do [TMQuery tm]
@@ -199,10 +199,10 @@ private theorem whenPreviousBlank_spec (action : Prog (TMQuery tm) Unit)
   by_cases h : condition
   · vcgen [whenPreviousBlank, haction h origin (elapsed + 2)]
     all_goals simp_all [TMState.move, TMState.moveCost]
-    all_goals lia
+    lia
   · vcgen [whenPreviousBlank]
     all_goals simp_all [TMState.move, TMState.moveCost]
-    all_goals lia
+    lia
 
 omit [Inhabited Γ] [Fintype Γ] [DecidableEq Γ] [Encodable Γ] in
 private theorem previousBlank_iff (tick : Γ) (choice : ActiveChoices) (input output : List Γ) :
@@ -248,8 +248,6 @@ private theorem writeOtherCell_spec (zero one : Γ) (hne : zero ≠ one) (tick :
     hfirst hlast hother choice input output size hcap label origin elapsed
   by_cases hpos : choice.firstPosition.1 = choice.secondPosition.1
   · vcgen [writeOtherCell, hc, Spec.branch_false_spec]
-    refine ⟨by simp_all [AtPair, Ne.symm hfirst], ?_⟩
-    vcgen
     all_goals simp_all [otherCellWord, AtPair]
     all_goals lia
   · have hs := writeUnchangedSymbols_spec (tm := tm) zero one hne tick code width hwidth

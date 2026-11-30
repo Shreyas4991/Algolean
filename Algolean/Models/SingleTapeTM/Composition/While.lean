@@ -131,7 +131,7 @@ def whileLoop {ι : Type} (condition : TMCondition tm) (invariant : ι → TMSta
   correct i s hs := by
     generalize hn : rank s = n
     induction n using Nat.strong_induction_on generalizing s with
-    | h n ih =>
+    | ind n ih =>
       by_cases htest : condition.eval s.config = true
       · obtain ⟨a, t, hb, ht, hlt, ha⟩ := body.correct i s ⟨hs, htest⟩
         obtain ⟨b, u, hr, hu, hfalse, hbound⟩ := ih (rank t) (by lia) t ht rfl

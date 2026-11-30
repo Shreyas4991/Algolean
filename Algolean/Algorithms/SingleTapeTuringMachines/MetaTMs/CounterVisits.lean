@@ -120,9 +120,8 @@ action and both crossings of every intervening word.
       haction (origin - (input.length + 1 : Nat)) (initial.steps + input.length + 3),
       nextRegion_le_spec (tm := tm) StackTape.nil output current resultTail result
         (origin - (output.length + 1 : Nat)) (initial.steps + input.length + 3 + bound)]
-    all_goals
-      simp_all [counterLeft, counterRight]
-      all_goals lia
+    all_goals simp_all [counterLeft, counterRight]
+    all_goals lia
   | cons word near ih =>
     apply Std.WP.Triple.intro
     rintro initial machineState ⟨hcfg, hpos, hcost⟩
@@ -139,8 +138,7 @@ action and both crossings of every intervening word.
         (origin - (word.length + 1 : Nat))
         (initial.steps + word.length + 3 + bound + input.length + output.length +
           2 * (near.map List.length).sum + 4 * near.length + 4)]
-    all_goals
-      simp_all [counterLeft, counterRight]
-      all_goals lia
+    all_goals simp_all [counterLeft, counterRight]
+    lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

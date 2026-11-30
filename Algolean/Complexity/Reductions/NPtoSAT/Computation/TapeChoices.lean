@@ -133,9 +133,8 @@ private theorem writeTime_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
   simp only [List.length_nil, List.length_cons, Nat.zero_add, Nat.add_assoc,
     Nat.add_comm, Nat.add_left_comm] at h
   vcgen [writeTime, h]
-  all_goals
-    simp_all [marked, markedUnaryTape, timeMoves, earlierUnaryMoves]
-    all_goals lia
+  all_goals simp_all [marked, markedUnaryTape, timeMoves, earlierUnaryMoves]
+  lia
 
 private def numberBudget (width size : Nat) : Nat :=
   256 * (width + 1) * 2 ^ 2 * (size + 7) ^ 2
@@ -263,11 +262,10 @@ private theorem writeLiteral_spec (zero one : Γ) (hne : zero ≠ one) (tick : �
     writePosition_spec zero one hne tick code width hwidth time timeRest position positionRest
       preserved second label origin (elapsed + start + middle),
     hb]
-  all_goals
-    simp_all [marked, literalMoves, itemWord, Naming.bits, unaryNumberBits,
-      BooleanTapeEncoding.pair, digits, front, first, second, third, parts, left,
-      start, middle, later, regionSpan, List.append_assoc, List.flatMap_append]
-    all_goals lia
+  all_goals simp_all [marked, literalMoves, itemWord, Naming.bits, unaryNumberBits,
+    BooleanTapeEncoding.pair, digits, front, first, second, third, parts, left,
+    start, middle, later, regionSpan, List.append_assoc, List.flatMap_append]
+  all_goals lia
 
 private def itemBudget (width size : Nat) : Nat := 4096 * (width + 1) * (size + 8) ^ 2
 
@@ -347,7 +345,7 @@ private theorem writeItems_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
   induction items generalizing output elapsed with
   | nil =>
     vcgen [writeItems]
-    simp_all
+    all_goals simp_all
   | cons item rest ih =>
     have hrest := ih (output ++ itemWord code time position item)
       (by simpa [List.append_assoc] using hsize) (elapsed + itemBudget width size)
@@ -372,20 +370,18 @@ private theorem writeItems_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
       norm_num only [parts, List.length_cons, List.length_nil, List.length_append] at ha
       simp only [writeItems]
       vcgen [ha, hrest]
-      all_goals
-        simp_all [marked, parts, left, itemWord, List.append_assoc]
-        all_goals ring_nf at *
-        all_goals lia
+      all_goals simp_all [marked, parts, left, itemWord, List.append_assoc]
+      all_goals ring_nf at *
+      all_goals lia
     | some literal =>
       have htime := literalMoves_le tick code width time timeRest position positionRest
         preserved output literal size hfirst
       simp only [writeItems]
       vcgen [writeLiteral_spec zero one hne tick code width hwidth time timeRest position
         positionRest preserved output literal label origin elapsed, hrest]
-      all_goals
-        simp_all [List.append_assoc]
-        all_goals ring_nf at *
-        all_goals lia
+      all_goals simp_all [List.append_assoc]
+      all_goals ring_nf at *
+      all_goals lia
 
 private def items (formula : CNF (Option (TapeSymbol Γ))) :
     List (Option (Literal (Option (TapeSymbol Γ)))) :=
@@ -560,11 +556,10 @@ private theorem visitPositions_spec (zero one : Γ) (hne : zero ≠ one) (tick :
   all_goals
     cases timeRest
     all_goals cases positions
-    all_goals
-      simp_all [outerMarked, before, suffix, source, written, inner, counterLeft,
-        TMState.move, TMState.moveCost, BiTape.segment, BiTape.moveRight, BiTape.moveLeft,
-        List.replicate_succ]
-      all_goals lia
+    all_goals simp_all [outerMarked, before, suffix, source, written, inner, counterLeft,
+      TMState.move, TMState.moveCost, BiTape.segment, BiTape.moveRight, BiTape.moveLeft,
+      List.replicate_succ]
+    all_goals lia
 
 /--
 This machine template writes the fixed symbol-choice clauses at every time and position
@@ -643,19 +638,17 @@ the head to its starting position. One polynomial bounds every run.
     vcgen [visitPositions_spec zero one hne tick code width hwidth symbols index rest positions
       preserved (output ++ word code symbols index positions) size
       (by simpa only [List.append_assoc] using hi) label position steps]
-    all_goals
-      simp_all [bound, inner, tails, outerMarked, unaryWord,
-        word_succ, List.append_assoc]
-      all_goals lia
+    all_goals simp_all [bound, inner, tails, outerMarked, unaryWord,
+      word_succ, List.append_assoc]
+    lia
   have hz : word code symbols 0 positions = [] := rfl
   have ht := loopTime_le width symbols times positions size (by lia) (by lia)
   have hrun := forBlocks_spec tick [] times (fun _ => StackTape.nil) tails label body
     bound ha origin elapsed
   dsimp only [body] at hrun
   vcgen [writeChoices, hrun]
-  all_goals
-    simp_all [AtInput, layout, tails, body, bound, inner, unaryWord]
-    all_goals lia
+  all_goals simp_all [AtInput, layout, tails, body, bound, inner, unaryWord]
+  lia
 
 /-- This fixes all possible cell values once and writes their choices for every recorded cell. -/
 noncomputable def writeTapeChoices (tm : SingleTapeTM Γ) (zero one tick : Γ)

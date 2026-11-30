@@ -57,7 +57,7 @@ private theorem eraseFollowing_spec (words : List (List Γ)) (output : List Γ)
   | nil =>
     simp only [List.length_nil, eraseFollowing]
     vcgen
-    simp_all [StackTape.separateWords]
+    all_goals simp_all [StackTape.separateWords]
   | cons word words ih =>
     have he := eraseRight_segment_spec (tm := tm) StackTape.nil
       (StackTape.separateWords words (StackTape.mapSome output)) word label (origin + 1)
@@ -65,10 +65,9 @@ private theorem eraseFollowing_spec (words : List (List Γ)) (output : List Γ)
     have hi := ih (origin + 1 + word.length) (elapsed + 1 + word.length)
     simp only [List.length_cons, eraseFollowing]
     vcgen [he, hi]
-    all_goals
-      simp_all [TMState.move, TMState.moveCost, StackTape.separateWords,
-        regionSpan]
-      all_goals lia
+    all_goals simp_all [TMState.move, TMState.moveCost, StackTape.separateWords,
+      regionSpan]
+    all_goals lia
 
 private def clearSource (tm : SingleTapeTM Γ) : Prog (TMQuery tm) Unit := do [TMQuery tm]
   moveₜ .Left
@@ -152,6 +151,6 @@ def finish (tm : SingleTapeTM Γ) (code : CodeSymbol → List Γ) : Prog (TMQuer
           (code (.inr 5)).length) + 12)
   vcgen [finish, ha, hc]
   all_goals simp_all [NPToSAT.Computation.ChoiceIteration.layout, regionSpan]
-  all_goals lia
+  lia
 
 end Algolean.Algorithms.NPToSAT.Output

@@ -82,9 +82,8 @@ private theorem bumpCounter_spec (zero one : Γ) (hne : zero ≠ one)
       (origin - before.length)
       (elapsed + before.length + 2 + (4 * value.size + 5) + value.size + (value + 1).size +
         2 * (near.map List.length).sum + 4 * near.length + 4)]
-  all_goals
-    simp_all [later, counterWord]
-    all_goals lia
+  all_goals simp_all [later, counterWord]
+  lia
 
 /-- This polynomial expression bounds all counter visits, increments, and source scans. -/
 @[expose] def countBlocksMoves (unit start count distance : Nat) : Nat :=
@@ -136,15 +135,13 @@ tape. The bound is quadratic in the source count, counter value, and intervening
           ring_nf
           lia
     vcgen [hv]
-    all_goals
-      simp_all [lefts, bound, regionSpan]
-      all_goals ring_nf at *
-      all_goals lia
+    all_goals simp_all [lefts, bound, regionSpan]
+    all_goals ring_nf at *
+    lia
   vcgen [countBlocks, forBlocks_spec tick unitTail count lefts (fun _ => tail) label
     (bumpCounter (tm := tm) zero one near.length) bound ha origin elapsed]
-  all_goals
-    simp_all [lefts, countBlocksMoves, bound, regionSpan]
-    all_goals ring_nf at *
-    all_goals lia
+  all_goals simp_all [lefts, countBlocksMoves, bound, regionSpan]
+  ring_nf at *
+  lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

@@ -66,27 +66,17 @@ noncomputable def testOneAndClear (one : Γ)
   rintro initial current ⟨hcfg, hpos, hbound⟩
   by_cases hone : binaryValue bits.reverse = 1
   · vcgen [testOneAndClear, testOne_spec (tm := tm) zero one hne different equal extra hfirst
-      hlast bits tail label origin initial.steps, Spec.branch_true_spec]
-    case vc1 => simp_all [counterDigits]
-    case vc2 =>
-      refine ⟨by simp_all, ?_⟩
-      dsimp only [binderNameHint]
-      vcgen [eraseRight_segment_spec (tm := tm) StackTape.nil tail
+      hlast bits tail label origin initial.steps, Spec.branch_true_spec,
+      eraseRight_segment_spec (tm := tm) StackTape.nil tail
         (counterDigits zero one bits) (some equal) origin (initial.steps + 2 * bits.length + 2)]
-      all_goals
-        simp_all [counterDigits]
-        all_goals lia
+    all_goals simp_all [counterDigits]
+    lia
   · vcgen [testOneAndClear, testOne_spec (tm := tm) zero one hne different equal extra hfirst
-      hlast bits tail label origin initial.steps, Spec.branch_false_spec]
-    case vc1 => simp_all [counterDigits]
-    case vc2 =>
-      refine ⟨by simp_all; split_ifs <;> simp_all [Ne.symm hother], ?_⟩
-      dsimp only [binderNameHint]
-      vcgen [eraseRight_segment_spec (tm := tm) StackTape.nil tail
+      hlast bits tail label origin initial.steps, Spec.branch_false_spec,
+      eraseRight_segment_spec (tm := tm) StackTape.nil tail
         (counterDigits zero one bits) (some different) origin (initial.steps + 2 * bits.length + 2)]
-      all_goals
-        simp_all [counterDigits]
-        all_goals lia
+    all_goals simp_all [counterDigits]
+    all_goals lia
 
 
 /--
@@ -139,10 +129,10 @@ noncomputable def compareCounterWithBlocks (tm : SingleTapeTM Γ) [DecidableEq t
           subtracted (counterRight near source tail) (some different) position steps)
     origin (elapsed + subtracting)
   vcgen [compareCounterWithBlocks, hs, hf]
-  all_goals
-    clear hs hf
-    simp_all [source, subtracted, subtracting, counterDigits, counterComparisonMoves, regionSpan]
-    all_goals lia
+  all_goals clear hs hf
+  all_goals simp_all [source, subtracted, subtracting, counterDigits,
+    counterComparisonMoves, regionSpan]
+  lia
 
 /-- The comparison bound is quadratic in the counter length, unary count, and crossed tape. -/
 theorem counterComparisonMoves_le (digits count distance : Nat) :
@@ -228,9 +218,9 @@ noncomputable def compareCounterLeBlocks (tm : SingleTapeTM Γ) [DecidableEq tm.
           subtracted (counterRight near source tail) (some greater) position steps)
     origin (elapsed + subtracting)
   vcgen [compareCounterLeBlocks, hs, hf]
-  all_goals
-    clear hs hf
-    simp_all [source, subtracted, subtracting, counterDigits, counterComparisonMoves, regionSpan]
-    all_goals lia
+  all_goals clear hs hf
+  all_goals simp_all [source, subtracted, subtracting, counterDigits,
+    counterComparisonMoves, regionSpan]
+  lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

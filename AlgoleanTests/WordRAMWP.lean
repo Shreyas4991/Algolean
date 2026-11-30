@@ -56,11 +56,7 @@ example (s : RAMState 8 2) (initial : RAMCost 8) (fuel : Nat) :
           (if CmpOp.eval .ult (s.Registers r0) (s.Registers r1)
             then s.Memory (s.Registers r0) else s.Registers r0) ∧ final.fuel = fuel;
         fun _ => False ⦄ := by
-  vcgen [choose, Prog.ifThenElse, test]
-  all_goals simp_all only [lt_add_iff_pos_left, add_pos_iff, Nat.ofNat_pos, or_true,
-    ↓binderNameHint.eq_1, Fin.isValue, step, Nat.add_one_sub_one, true_and]
-  vcgen
-  split
+  vcgen [choose, ifThenElse_test]
   all_goals simp_all [add_assoc]
 
 -- The unselected body would diverge under the same flag state.
@@ -69,8 +65,12 @@ example (s : RAMState 8 2) (hflag : s.Flags .eq = true) (initial : RAMCost 8) (f
       (branch .eq (FreeM.lift .nop) (whileLoop .eq (pure ())))
       ⦃ fun _ cost final => cost = initial + ⟨1, ∅⟩ ∧ final = ⟨s, fuel⟩;
         fun _ => False ⦄ := by
-  vcgen
-  all_goals simp_all
+  apply Triple.intro
+  rintro cost current ⟨rfl, rfl⟩
+  unfold branch
+  rw [FreeM.wp_lift, WordRAM.Spec.costHandler_apply]
+  rw [← branch, execute_branch_succ]
+  simp [hflag, WordRAM.execute]
 
 def stop : Prog (WordRAM 8 2) Unit := do [WordRAM 8 2]
   whileₚ .ult do
@@ -161,10 +161,10 @@ example (s : RAMState 8 2) (fuel : Nat) :
     ⟨s, fuel + 1⟩ ((nop_spec s fuel).le_wp _ rfl)
   cases hr : Prog.evalStateM (FreeM.lift (.nop : WordRAM 8 2 Unit)) timeAndSpaceCost ⟨s, fuel + 1⟩
   · simp only [Prog.evalStateM_lift] at hr
-    simp [wp, WP.wpTrans, StateT.run, hr] at hw
+    simp [wp, WP.trans, StateT.run, hr] at hw
   · rename_i pair
     simp only [Prog.evalStateM_lift] at hr
-    exact ⟨pair.2, by cases pair.1; rfl, by simpa [wp, WP.wpTrans, StateT.run, hr] using hw⟩
+    exact ⟨pair.2, by cases pair.1; rfl, by simpa [wp, WP.trans, StateT.run, hr] using hw⟩
 
 end Evaluation
 

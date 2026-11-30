@@ -118,7 +118,7 @@ private theorem blockLoop_spec (tick : Γ) (unitTail : List Γ) (count : Nat)
     subst index
     unfold blockLoop
     vcgen [Spec.while_false_spec]
-    simp_all [unaryWord, BiTape.segment]
+    all_goals simp_all [unaryWord, BiTape.segment]
   | succ rest ih =>
     have haction' := haction index rest (by lia) origin elapsed
     have hsource := unaryWord_succ (tick :: unitTail) rest
@@ -134,11 +134,10 @@ private theorem blockLoop_spec (tick : Γ) (unitTail : List Γ) (count : Nat)
       hm,
       ih (index + 1) (by lia) (origin + (unitTail.length + 1 : Nat))
         (elapsed + bound + unitTail.length + 1)]
-    all_goals
-      simp_all [BlockAction, BiTape.segment, BiTape.write, TMState.write,
-        List.reverse_append, StackTape.prepend_append]
-      all_goals ring_nf at *
-      all_goals lia
+    all_goals simp_all [BlockAction, BiTape.segment, BiTape.write, TMState.write,
+      List.reverse_append, StackTape.prepend_append]
+    all_goals ring_nf at *
+    all_goals lia
 
 /--
 The loop calls the same action at every repetition and preserves the repeated word.
@@ -166,9 +165,8 @@ It restores the starting head position. The final tape beyond the word is
     return_spec (lefts count) (tails count) (unaryWord (tick :: unitTail) count) label
       (origin + (count * (unitTail.length + 1) : Nat))
       (initial.steps + count * (bound + unitTail.length + 1))]
-  all_goals
-    simp_all [unaryWord, List.length_flatten]
-    all_goals ring_nf at *
-    all_goals lia
+  all_goals simp_all [unaryWord, List.length_flatten]
+  ring_nf at *
+  lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines
