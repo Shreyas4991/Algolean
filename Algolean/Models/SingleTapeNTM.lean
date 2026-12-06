@@ -96,7 +96,11 @@ def ofDeterministic (program : Prog (TMQuery tm) α) : Prog (NTMQuery tm) α :=
     ofDeterministic (pure a : Prog (TMQuery tm) α) = pure a := rfl
 
 /-- A deterministic query remains one interpreter instruction after lifting. -/
-@[simp] theorem ofDeterministic_liftBind (query : TMQuery tm α)
+@[simp] theorem ofDeterministic_lift (query : TMQuery tm α) :
+    ofDeterministic (FreeM.lift query) = FreeM.lift (ofQuery query) := rfl
+
+/-- Lifting a query and its continuation preserves the constructor form. -/
+theorem ofDeterministic_liftBind (query : TMQuery tm α)
     (next : α → Prog (TMQuery tm) β) :
     ofDeterministic (.liftBind query next) =
       .liftBind (ofQuery query) (fun a => ofDeterministic (next a)) := rfl
