@@ -20,6 +20,29 @@ combines these: one accepting branch is enough, but all branches must halt and f
 Time counts existing move instructions and nondeterministic choices. Space counts the input and
 every cell reached on the branch. No bound is imposed on the number of branches explored across
 different choice sequences; they are alternative runs, not a deterministic search through them.
+
+## Acceptance versus bounds on every branch
+
+Acceptance is existential: a single accepting branch suffices, even if another branch loops
+forever. A time bound on the machine is a separate requirement. Under the usual `NTIME`
+convention, every branch must halt within the bound; only one branch needs to accept. See
+[MIT 18.404, *Recitation 08: P and NP*, p. 2,
+Definitions 4--6 and the margin note](https://math.mit.edu/~sipser/18404/rec08-Jiaxu.pdf#page=2).
+`RunsWithin` uses this universal requirement, together with clean output and a space bound;
+`Accepts` imposes no requirement on the other branches.
+
+For ordinary Turing-machine step counting, an equivalent characterization of `NP` asks for a
+machine and a fixed polynomial `p` such that an input belongs to the language exactly when some
+branch accepts within `p(n)` steps for inputs of length `n`. Other branches may loop. Adding a
+clock that rejects branches exceeding the budget gives a machine for the same language whose
+branches all halt in polynomial time, including the clock's overhead. This equivalence concerns
+languages and may replace the original machine; it does not give the original machine a bound
+on every branch.
+
+Thus a program with one accepting branch and one looping branch can satisfy `Accepts` while
+failing `RunsWithin` for every pair of bounds. This does not rule out membership of its language
+in `NP`. The predicates here require the supplied program itself to meet the bounds on every
+branch; they do not perform a clock transformation.
 -/
 
 @[expose] public section
