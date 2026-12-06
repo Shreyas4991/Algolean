@@ -77,7 +77,7 @@ private theorem checkEarlier_spec (yes no : tm.State) (hne : yes ≠ no)
     crossed tail tail label result bound
     (by simpa [result, bound, Nat.add_assoc] using ha) origin elapsed]
   all_goals simp_all [result, bound]
-  all_goals lia
+  lia
 
 private inductive Part where
   | firstState | secondState | secondPosition
@@ -123,7 +123,7 @@ private theorem checkPart_spec (yes no : tm.State) (hne : yes ≠ no) (tick : Γ
     vcgen [checkPart, hs]
     all_goals simp_all [Part.value, AtPair, pairTape, markedUnaryTape, crossed, tail,
       checkMoves, ActiveChoices.size, eq_comm]
-    all_goals lia
+    lia
   | firstState =>
     have hs := checkEarlier_spec (tm := tm) yes no hne (List.replicate value tick)
       (counterLeft [] [List.replicate choice.firstPosition.2 tick,
@@ -136,7 +136,7 @@ private theorem checkPart_spec (yes no : tm.State) (hne : yes ≠ no) (tick : Γ
     vcgen [checkPart, hs]
     all_goals simp_all [Part.value, AtPair, pairTape, markedUnaryTape, ActiveChoices.leftWords,
       crossed, tail, checkMoves, ActiveChoices.size, eq_comm]
-    all_goals lia
+    lia
   | secondPosition =>
     have hs := checkEarlier_spec (tm := tm) yes no hne (List.replicate value tick)
       (counterLeft [] [List.replicate choice.firstState.2 tick,
@@ -149,7 +149,7 @@ private theorem checkPart_spec (yes no : tm.State) (hne : yes ≠ no) (tick : Γ
     vcgen [checkPart, hs]
     all_goals simp_all [Part.value, AtPair, pairTape, markedUnaryTape, ActiveChoices.leftWords,
       crossed, tail, checkMoves, ActiveChoices.size, eq_comm]
-    all_goals lia
+    lia
 
 private def whenPart (yes no : tm.State) (tick : Γ) (part : Part) (value : Nat)
     (action : Prog (TMQuery tm) Unit) : Prog (TMQuery tm) Unit := do [TMQuery tm]
@@ -184,7 +184,7 @@ private theorem whenPart_spec (yes no : tm.State) (hne : yes ≠ no) (tick : Γ)
   · vcgen [whenPart, checkPart_spec (tm := tm) yes no hne tick part value choice input output
       (some yes) origin elapsed]
     all_goals simp_all [AtPair, Ne.symm hne]
-    all_goals lia
+    lia
 
 private def stateWord (verifier : SingleTapeTM.Description (TapeSymbol Γ))
     (code : CodeSymbol → List Γ) (choice : ActiveChoices)
@@ -337,7 +337,7 @@ private theorem writeSymbols_spec (verifier : SingleTapeTM.Description (TapeSymb
       ih (output ++ statesWord verifier code choice states symbol) hrest
         (elapsed + statesMoves width size states)]
     all_goals simp_all [symbolsWord, List.append_assoc, Nat.succ_mul]
-    all_goals lia
+    lia
 
 private def leafWord (verifier : SingleTapeTM.Description (TapeSymbol Γ))
     (code : CodeSymbol → List Γ) (choice : ActiveChoices)
@@ -722,7 +722,7 @@ private theorem runCases_spec {α : Type} (action : α → Prog (TMQuery tm) Uni
     fun pref _ _ cost current => At (output ++ pref.flatMap written) current ∧
       cost.steps ≤ elapsed + (pref.map budget).sum
   have hs := Std.WP.Spec.foldlM_list (xs := cases) (init := ())
-    (f := fun _ value => action value) (epost := ⊥) inv (by
+    (f := fun _ value => action value) (eposts := ⊥) inv (by
       intro pref value suff hcases _
       have hmem : value ∈ cases := by rw [hcases]; simp
       have hcap : base + ((output ++ pref.flatMap written) ++ written value).length ≤ size := by
@@ -780,7 +780,7 @@ private theorem writeMovement_spec (zero one : Γ) (hne : zero ≠ one) (tick : 
   by_cases hm : choice.firstPosition.1 + movementOffset movement = choice.secondPosition.1 + 1
   · vcgen [writeMovement, hc]
     all_goals simp_all [AtPair, movementWord, Ne.symm hfirst]
-    all_goals lia
+    lia
   · have hw := writeForbiddenControlClause_spec (tm := tm) zero one hne tick code width hwidth
       choice symbol input output size (by simpa only [movementWord, ite_eq_right hm] using hsize)
       (some yes) origin (elapsed + comparisonOffsetTime size (movementOffset movement))
@@ -844,7 +844,7 @@ private theorem writeControlBody_spec
       (by simpa only [controlBodyWord, ite_eq_right hs] using hsize) (some yes) origin elapsed
     vcgen [hw]
     all_goals simp_all [controlBodyWord, controlBodyMoves, AtPair]
-    all_goals lia
+    lia
 
 private def controlCaseWord (verifier : SingleTapeTM.Description (TapeSymbol Γ))
     (code : CodeSymbol → List Γ) (choice : ActiveChoices) (controls : Controls verifier)
@@ -962,7 +962,8 @@ private theorem writeControlSymbol_spec
       have hc := writeControlCase_spec (tm := tm) verifier zero one hne tick code width hwidth
         yes no extra hfirst hlast hother choice controls symbol input written size
         (by lia) origin steps
-      vcgen [hc]) output (by simpa [controlSymbolWord, Nat.add_assoc, Nat.add_comm,
+      vcgen [hc] <;> simp_all [AtPair]) output (by
+      simpa [controlSymbolWord, Nat.add_assoc, Nat.add_comm,
         Nat.add_left_comm] using hsize) elapsed
   vcgen [writeControlSymbol, hs]
   all_goals simp_all [controlSymbolWord, controlSymbolMoves, AtPair]
@@ -1007,7 +1008,8 @@ private theorem writeControlLeaf_spec
       intro symbol _ written hcap steps
       have hc := writeControlSymbol_spec (tm := tm) verifier zero one hne tick code width hwidth
         yes no extra hfirst hlast hother choice symbol input written size (by lia) origin steps
-      vcgen [hc]) output (by simpa [controlLeafWord, Nat.add_assoc, Nat.add_comm,
+      vcgen [hc] <;> simp_all [AtPair]) output (by
+      simpa [controlLeafWord, Nat.add_assoc, Nat.add_comm,
         Nat.add_left_comm] using hsize) elapsed
   vcgen [writeControlLeaf, hs]
   all_goals simp_all [controlLeafWord, controlLeafMoves, AtPair]

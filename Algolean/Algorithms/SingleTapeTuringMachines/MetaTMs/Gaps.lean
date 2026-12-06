@@ -63,7 +63,7 @@ private theorem occupied_spec (direction : Dir) (loop : Prog (TMQuery tm) Unit)
         final.headPos = origin ∧ cost.steps = elapsed ⦄ := by
   subst loop
   vcgen [Spec.while_false_spec]
-  simp_all
+  all_goals simp_all
 
 /-- Moving left across the displayed blanks preserves the tape and counts every move. -/
 @[spec] theorem seekLeftOccupied_spec (gap : Nat) (symbol : Symbol)

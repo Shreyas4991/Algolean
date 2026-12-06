@@ -55,9 +55,8 @@ private theorem initializeCounter_spec (zero one : Γ) (offset : Nat)
       BiTape.segment StackTape.nil [] (StackTape.cons none tail) := rfl
   vcgen [initializeCounter, writeLeft_spec (tm := tm) (counterWord zero one offset).reverse
     StackTape.nil (StackTape.cons none tail) label (origin - 1) (initial.steps + 1)]
-  all_goals
-    simp_all [TMState.move, TMState.moveCost, counterWord]
-    all_goals lia
+  all_goals simp_all [TMState.move, TMState.moveCost, counterWord]
+  all_goals lia
 
 private noncomputable def compareBlocksUsing (zero one tick : Γ)
     (offset before between : Nat) (finish : Prog (TMQuery tm) Unit) :
@@ -166,11 +165,10 @@ private theorem compareBlocksUsing_spec (zero one : Γ) (hne : zero ≠ one) (ti
   simp only [counted, hleft] at hv
   simp only [compareBlocksUsing, Nat.add_assoc]
   vcgen [hi, hv, ht]
-  all_goals
-    clear hi hv ht hc hleft
-    simp_all [comparisonLeft, initializing, counting, crossed, comparing,
-      allNear, source, current, counterWord, Nat.add_assoc, Nat.add_comm]
-    all_goals lia
+  all_goals clear hi hv ht hc hleft
+  all_goals simp_all [comparisonLeft, initializing, counting, crossed, comparing,
+    allNear, source, current, counterWord, Nat.add_assoc, Nat.add_comm]
+  all_goals lia
 
 /--
 The result state records the stated comparison. Every original tape cell and the starting head
@@ -207,6 +205,7 @@ position are restored, and the temporary binary counter is erased.
         Nat.add_assoc] using ht)
     origin elapsed
   vcgen [compareBlocksOffset, hs]
+  all_goals simp_all
 
 /-- Equality restores all source words and satisfies the same quadratic bound. -/
 @[spec] theorem equalBlocks_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
@@ -268,5 +267,6 @@ noncomputable def compareBlocksLeOffset (tm : SingleTapeTM Γ) [DecidableEq tm.S
         Nat.add_assoc] using ht)
     origin elapsed
   vcgen [compareBlocksLeOffset, hs]
+  all_goals simp_all
 
 end Algolean.Algorithms.SingleTapeTuringMachines

@@ -67,7 +67,7 @@ def moveCells (tm : SingleTapeTM Γ) (direction : Dir) : Nat → Prog (TMQuery t
   induction count generalizing view origin elapsed with
   | zero =>
     vcgen [moveCells]
-    simp_all
+    all_goals simp_all
   | succ count ih =>
     vcgen [moveCells, ih ((match direction with
       | .Left => BiTape.moveLeft (Symbol := Γ)
@@ -106,9 +106,8 @@ def moveCells (tm : SingleTapeTM Γ) (direction : Dir) : Nat → Prog (TMQuery t
   rintro initial current ⟨hcfg, hpos, hcost⟩
   vcgen [moveCells_spec .Left crossed.length
     (BiTape.segment (StackTape.prepend crossed.reverse left) rest tail) label origin initial.steps]
-  all_goals
-    simp_all [BiTape.segment_moveLeft_iterate]
-    all_goals lia
+  all_goals simp_all [BiTape.segment_moveLeft_iterate]
+  lia
 
 /-- The fixed moves preserve the tape symbols and control state and have exactly the stated cost. -/
 theorem moveCells_correct (direction : Dir) (count : Nat) (s : TMState tm) :
@@ -153,14 +152,14 @@ def checkPrefix (tm : SingleTapeTM Γ) (yes no : tm.State) :
   induction expected generalizing word left label origin elapsed with
   | nil =>
     vcgen [checkPrefix]
-    simp_all
+    all_goals simp_all
   | cons symbol expected ih =>
     cases word with
     | nil =>
       vcgen [checkPrefix,
         ih [] (StackTape.cons (some symbol) left) label (origin + 1) (elapsed + 1)]
       all_goals simp_all
-      all_goals lia
+      lia
     | cons first word =>
       vcgen [checkPrefix,
         ih word (StackTape.cons (some symbol) left) label (origin + 1) (elapsed + 1)]
@@ -212,7 +211,7 @@ private theorem previousWord_spec (found searching : tm.State) (expected actual 
     checkPrefix_spec found searching expected (actual ++ suffix) left tail label
       (origin - expected.length) (initial.steps + expected.length)]
   all_goals simp_all [← hlen, BiTape.segment_moveLeft_iterate, sub_eq_add_neg]
-  all_goals lia
+  lia
 
 private def previousLoop (tm : SingleTapeTM Γ) (found searching : tm.State)
     (word : List Γ) : Prog (TMQuery tm) Unit := do [TMQuery tm]
@@ -228,7 +227,7 @@ private theorem previousLoop_found_spec (found searching : tm.State) (expected :
         final.headPos = origin ∧ cost.steps ≤ elapsed ⦄ := by
   unfold previousLoop
   vcgen [Spec.while_false_spec]
-  simp_all
+  all_goals simp_all
 
 private theorem previousLoop_spec (found searching : tm.State) (hne : found ≠ searching)
     (expected : List Γ) (blocks : List (List Γ))
@@ -298,7 +297,7 @@ times the word length times the number of tested words, including the match.
         cost.steps ≤ elapsed + 3 * expected.length * (blocks.length + 1) ⦄ := by
   vcgen [findPreviousWord,
     previousLoop_spec found searching hne expected blocks hblocks left tail suffix origin elapsed]
-  simp_all
+  all_goals simp_all
 
 /--
 If the preceding words all have the comparison length and none matches, the search reaches the
@@ -359,14 +358,13 @@ def checkWord (tm : SingleTapeTM Γ) (yes no : tm.State) (expected : List Γ) :
       checkPrefix_spec (tm := tm) yes no expected (expected ++ rest) left tail label origin elapsed,
       moveCells_right_segment_spec (tm := tm) left tail expected rest (some yes) origin
         (elapsed + 2 * expected.length), hm]
-    all_goals
-      cases rest
-      all_goals simp_all [BiTape.segment]
-      all_goals lia
+    all_goals cases rest
+    all_goals simp_all [BiTape.segment]
+    all_goals lia
   · have hn : expected ≠ word := by intro h; subst word; exact hp (by simp)
     vcgen [checkWord,
       checkPrefix_spec (tm := tm) yes no expected word left tail label origin elapsed]
     all_goals simp_all [Ne.symm hne]
-    all_goals lia
+    lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

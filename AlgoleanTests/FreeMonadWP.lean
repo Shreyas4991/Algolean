@@ -280,7 +280,7 @@ example {α : Type} : WP (Prog (ReadOnlyVec α) Unit) Unit Prop EStack⟨⟩ := 
 program agrees with the WP of its `Id`-interpretation under `natCost`, i.e. with what the program
 actually `eval`uates to. -/
 example {α β : Type} (P : Prog (ReadOnlyVec α) β) :
-    WP.wpTrans P = WP.wpTrans (P.liftM (fun {_} q => (ReadOnlyVec.natCost.evalQuery q : Id _))) :=
+    WP.trans P = WP.trans (P.liftM (fun {_} q => (ReadOnlyVec.natCost.evalQuery q : Id _))) :=
   ReadOnlyVec.natCost.wp_eq_wp_interp P
 
 /-- Read indices `i` then `j` of a vector and return the pair of values. Queries lift into `Prog`

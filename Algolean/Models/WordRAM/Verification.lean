@@ -140,7 +140,7 @@ fuel measure; no additional machine instructions or cost are introduced. -/
       ∃ cost final, WordRAM.execute fuel (whileLoop op body) ram = some (⟨(), cost⟩, final) ∧
         post () (initial + cost) final := by
     induction fuel using Nat.strong_induction_on with
-    | h fuel ih =>
+    | ind fuel ih =>
       intro initial ram hinv
       have hf := enough initial ⟨ram, fuel⟩ hinv
       cases fuel with

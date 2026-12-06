@@ -385,7 +385,7 @@ used only in the proof and adds no machine instructions.
       ∃ cost final, Completes (whileLoop condition body) s cost final ∧
         inv (initial + cost) final ∧ condition.eval final.config = false := by
     induction n using Nat.strong_induction_on with
-    | h n ih =>
+    | ind n ih =>
       intro initial s hinv hrank
       by_cases hcondition : condition.eval s.config = true
       · obtain ⟨a, middle, hc, hmiddle, hlt⟩ :=

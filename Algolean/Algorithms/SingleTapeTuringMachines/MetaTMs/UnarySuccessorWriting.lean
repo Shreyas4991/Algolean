@@ -111,7 +111,7 @@ private theorem initializeCounter_spec (zero one : Γ) (hne : zero ≠ one)
       intro position steps
       simpa [counterWord] using ha position steps) origin elapsed]
   all_goals simp_all [counterWord]
-  all_goals lia
+  lia
 
 /-- Writing a successor appends its existing binary encoding and preserves the source and head. -/
 @[spec] theorem appendUnarySuccessor_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
@@ -158,7 +158,7 @@ private theorem initializeCounter_spec (zero one : Γ) (hne : zero ≠ one)
       (elapsed + 2 * (near.map List.length).sum + 4 * near.length + 10), hvisit]
   all_goals simp_all [source, unaryWord, written, unarySuccessorMoves, budget,
     counterWord, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc]
-  all_goals lia
+  lia
 
 /-- This writes one more than an earlier word's count and returns to the starting head position. -/
 def appendEarlierUnarySuccessor (tm : SingleTapeTM Γ) (zero one tick : Γ)
@@ -314,13 +314,13 @@ def appendEarlierOffsetAtMark (zero one tick : Γ) (code : Bool → List Γ)
     vcgen [appendEarlierOffsetAtMark, appendEarlierAtMark_spec (tm := tm) zero one hne tick
       code width hwidth header count before between crossed parts output label origin elapsed]
     all_goals simp_all
-    all_goals lia
+    lia
   · have hm := appendEarlierSuccessorAtMark_moves_le header width count size before between
       crossed parts output.length hsize
     vcgen [appendEarlierOffsetAtMark, appendEarlierSuccessorAtMark_spec (tm := tm)
       zero one hne tick code width hwidth header count before between crossed parts output
       label origin elapsed]
     all_goals simp_all
-    all_goals lia
+    lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

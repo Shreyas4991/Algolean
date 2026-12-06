@@ -93,10 +93,9 @@ variable {tm : SingleTapeTM Γ} [DecidableEq tm.State]
       herase (output ++ head ++ (encodingNatBool.encode number).flatMap code)
         (elapsed + lengthHeaderMoves width number.size (regionSpan parts) output.length +
           copyBitsMoves width number.size (regionSpan parts) (output.length + head.length))]
-    all_goals
-      simp_all [counterWord, digits, head, unaryNumberBits, counterNumberMoves,
-        BooleanTapeEncoding.pair, List.flatMap_append, List.append_assoc]
-      all_goals lia
+    all_goals simp_all [counterWord, digits, head, unaryNumberBits, counterNumberMoves,
+      BooleanTapeEncoding.pair, List.flatMap_append, List.append_assoc]
+    lia
 
 /-- The same counter writer preserves an upper time bound with its exact additional move count. -/
 theorem appendCounterNumber_le_spec (zero one : Γ) (hne : zero ≠ one)

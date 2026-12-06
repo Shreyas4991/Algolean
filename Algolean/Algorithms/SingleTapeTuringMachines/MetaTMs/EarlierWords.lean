@@ -89,9 +89,8 @@ words. The bound counts the action and both crossings of every intervening word.
       haction (origin - (word.length + 1 : Nat)) (initial.steps + word.length + 3),
       nextRegion_le_spec (tm := tm) (StackTape.cons none resultLeft) word current resultTail result
         (origin - (word.length + 1 : Nat)) (initial.steps + word.length + 3 + bound)]
-    all_goals
-      simp_all [earlierLeft, counterRight]
-      all_goals lia
+    all_goals simp_all [earlierLeft, counterRight]
+    lia
   | cons next near ih =>
     apply Std.WP.Triple.intro
     rintro initial machineState ⟨hcfg, hpos, hcost⟩
@@ -109,8 +108,7 @@ words. The bound counts the action and both crossings of every intervening word.
         (origin - (next.length + 1 : Nat))
         (initial.steps + next.length + 3 + bound + 2 * word.length +
           2 * (near.map List.length).sum + 4 * near.length + 4)]
-    all_goals
-      simp_all [counterRight, earlierLeft]
-      all_goals lia
+    all_goals simp_all [counterRight, earlierLeft]
+    lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

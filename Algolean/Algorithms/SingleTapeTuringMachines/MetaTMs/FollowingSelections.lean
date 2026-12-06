@@ -65,6 +65,8 @@ def forFollowingSelections (tm : SingleTapeTM Γ) (tick : Γ)
   | 0 => bound
   | depth + 1 => size * (selectionMoves size bound depth + 2) + 2 * size + 8
 
+set_option maxHeartbeats 800000 in
+-- The split postconditions simplify the nested selection layout separately.
 /--
 This composes the action's specification over every choice. The action preserves the selected
 cells, and the loop restores all following words and the original head position.
@@ -138,6 +140,6 @@ theorem forFollowingSelections_spec (tick : Γ) (action : Prog (TMQuery tm) Unit
     simp only [List.length_cons, forFollowingSelections]
     vcgen [hr]
     all_goals simp_all [selectionTape, selectionWord, next]
-    all_goals lia
+    lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

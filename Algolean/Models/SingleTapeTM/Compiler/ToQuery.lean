@@ -174,7 +174,7 @@ private theorem run_backward (fuel : ℕ) (cfg : tm.Cfg) (s : TMState (machine t
     RelatesInSteps tm.TransitionRelation cfg ⟨none, final.machine.config.BiTape⟩ result.tell.steps ∧
       final.machine.config.state = some none := by
   induction fuel using Nat.strong_induction_on generalizing cfg s result final with
-  | h fuel ih =>
+  | ind fuel ih =>
     cases fuel with
     | zero => simp [compile] at hr
     | succ fuel =>

@@ -184,10 +184,9 @@ private theorem writePositive_spec (zero one : Γ) (hne : zero ≠ one) (tick : 
     label label (literalTime width size + 2 * positions + 6)
     (by simpa [middle] using houter) origin elapsed
   vcgen [writePositive, hr]
-  all_goals
-    simp_all [positiveTape, markedUnaryTape, left, written, tail, resultTail,
-      StackTape.separateWords, List.replicate_succ, positiveTime]
-    all_goals lia
+  all_goals simp_all [positiveTape, markedUnaryTape, left, written, tail, resultTail,
+    StackTape.separateWords, List.replicate_succ, positiveTime]
+  lia
 
 private def positiveAt (code : CodeSymbol → List Γ) (time position states : Nat) : List Γ :=
   (List.range states).flatMap (positiveWord code time position)
@@ -293,13 +292,11 @@ private theorem writePositiveRow_spec (zero one : Γ) (hne : zero ≠ one) (tick
       intro index rest hcount positionHead steps
       have hc := ha index rest hcount positionHead steps
       vcgen [hc]
-      all_goals
-        simp_all [parts, bound, List.range_succ, List.append_assoc]
-        all_goals lia) origin elapsed
+      all_goals simp_all [parts, bound, List.range_succ, List.append_assoc]
+      lia) origin elapsed
   vcgen [visitNext, hr]
-  all_goals
-    simp_all [parts, positiveRow, positiveRowTime, bound]
-    all_goals lia
+  all_goals simp_all [parts, positiveRow, positiveRowTime, bound]
+  lia
 
 private noncomputable def compareSources (zero one tick : Γ) (different equal extra : tm.State) :
     Prog (TMQuery tm) Unit := do [TMQuery tm]
@@ -399,9 +396,8 @@ noncomputable def comparePositionsOffset (tm : SingleTapeTM Γ) [DecidableEq tm.
           then equal else different))
     visitMoves (by simpa [tail, visitMoves, Nat.add_assoc] using ha) origin elapsed
   vcgen [comparePositionsOffset, hr]
-  all_goals
-    simp_all [AtPair, pairTape, near, parts, current, word]
-    all_goals lia
+  all_goals simp_all [AtPair, pairTape, near, parts, current, word]
+  lia
 /--
 This template compares the two selected head positions and records equality in its control
 state. Both positions are read from the tape; the program is fixed for all input lengths.
@@ -521,32 +517,22 @@ private theorem compareChoices_spec (zero one : Γ) (hne : zero ≠ one) (tick :
             BiTape.segment (counterLeft [] near) current tail⟩ ∧
           final.headPos = position ∧ cost.steps ≤ steps + stateMoves + visitMoves ⦄ := by
     by_cases hstates : choice.firstState.1 = choice.secondState.1
-    · vcgen [compareSources, hs position steps, Spec.branch_true_spec]
-      case vc1 => simp_all [current, word]
-      case vc2 =>
-        refine ⟨by simp_all, ?_⟩
-        vcgen [hp position (steps + stateMoves)]
-        all_goals
-          simp_all [current, word, stateMoves, visitMoves, positionParts,
-            beforeState, betweenState]
-          all_goals lia
+    · vcgen [compareSources, hs position steps, Spec.branch_true_spec,
+        hp position (steps + stateMoves)]
+      all_goals simp_all [current, word, stateMoves, visitMoves, positionParts,
+        beforeState, betweenState]
+      lia
     · vcgen [compareSources, hs position steps, Spec.branch_false_spec]
-      case vc1 => simp_all [current, word]
-      case vc2 =>
-        refine ⟨by simp_all, ?_⟩
-        vcgen
-        all_goals
-          simp_all [current, word, stateMoves, visitMoves, positionParts,
-            beforeState, betweenState]
-          all_goals lia
+      all_goals simp_all [current, word, stateMoves, visitMoves, positionParts,
+        beforeState, betweenState]
+      lia
   have hr := onPrefixAtMark_output_spec (tm := tm)
     (compareSources zero one tick different equal extra) near current parts output output
     label (some (if sameChoice choice then equal else different)) (stateMoves + visitMoves)
     (by simpa only [tail, Nat.add_assoc] using hi) origin elapsed
   vcgen [compareChoices, hr]
-  all_goals
-    simp_all [AtPair, pairTape, near, parts, current, word]
-    all_goals lia
+  all_goals simp_all [AtPair, pairTape, near, parts, current, word]
+  lia
 
 private noncomputable def writePair (zero one tick : Γ) (code : CodeSymbol → List Γ)
     (different equal extra : tm.State) : Prog (TMQuery tm) Unit := do [TMQuery tm]
@@ -576,7 +562,7 @@ theorem appendAtPair_spec (word : List Γ) (tick : Γ) (choice : ActiveChoices)
     hsize label origin elapsed
   vcgen [ha]
   all_goals simp_all [literalTime, markedNumberBudget]
-  all_goals lia
+  lia
 
 private def pairWord (code : CodeSymbol → List Γ) (choice : ActiveChoices) : List Γ :=
   if sameChoice choice then [] else
@@ -604,10 +590,8 @@ private theorem writePair_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
     hfirst hlast hother choice input output size hstart (some different) origin elapsed
   by_cases heq : sameChoice choice
   · vcgen [writePair, hc, Spec.branch_false_spec]
-    refine ⟨by simp_all [AtPair, ne_comm], ?_⟩
-    vcgen
-    simp_all [AtPair, pairWord, pairTime, sameChoice]
-    lia
+    all_goals simp_all [AtPair, pairWord, pairTime, sameChoice]
+    all_goals lia
   · let first := output ++ literalWord code choice false false
     let second := first ++ literalWord code choice false true
     let ending := code (.inr 3) ++ code (.inr 4)
@@ -628,13 +612,10 @@ private theorem writePair_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
     have he := appendAtPair_spec (tm := tm) ending tick choice input second width size
       (by simpa only [List.length_append, Nat.add_assoc] using hdata) (some different) origin later
     dsimp only [ending] at he
-    vcgen [writePair, hc, Spec.branch_true_spec]
-    refine ⟨by simp_all [AtPair], ?_⟩
-    vcgen [hf, hs, he]
-    all_goals
-      simp_all [AtPair, pairWord, pairTime, sameChoice, first, second, ending,
-        start, middle, later, List.append_assoc]
-      all_goals lia
+    vcgen [writePair, hc, Spec.branch_true_spec, hf, hs, he]
+    all_goals simp_all [AtPair, pairWord, pairTime, sameChoice, first, second, ending,
+      start, middle, later, List.append_assoc]
+    all_goals lia
 
 private def pairAt (code : CodeSymbol → List Γ)
     (time position control otherPosition otherControl : Nat) : List Γ :=
@@ -716,9 +697,8 @@ private theorem appendAtTime_spec (word : List Γ) (tick : Γ)
     label origin elapsed
   norm_num only [parts, List.length_cons, List.length_nil] at ha
   vcgen [ha]
-  all_goals
-    simp_all [timeTape, markedUnaryTape, parts]
-    all_goals lia
+  all_goals simp_all [timeTape, markedUnaryTape, parts]
+  lia
 
 private def rowParts (code : CodeSymbol → List Γ) (time positions states : Nat) : List Γ :=
   positiveRow code time positions states ++ code (.inr 3) ++ code (.inr 4) ++
@@ -770,10 +750,10 @@ private theorem writeTime_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
     (by simpa [rowParts, second, first, ending, List.append_assoc] using hsize)
     origin (elapsed + positiveMoves + appendMoves)
   vcgen [writeTime, hp, he, hn]
-  all_goals
-    simp_all [timeTape, rowParts, rowTime, first, second, ending, positiveMoves, appendMoves,
-      List.append_assoc]
-    all_goals lia
+  all_goals simp_all [timeTape, rowParts, rowTime, first, second, ending, positiveMoves,
+    appendMoves,
+    List.append_assoc]
+  lia
 
 /-- This encodes the head-choice clauses in increasing time order, without ending the formula. -/
 def word (code : CodeSymbol → List Γ) (times positions states : Nat) : List Γ :=
@@ -870,9 +850,8 @@ returns the head to the first time cell. One polynomial bounds every source and 
     dsimp [rowTime, positiveRowTime]
     gcongr <;> lia
   vcgen [writeHeadChoices, hr]
-  all_goals
-    simp_all [AtInput, ChoiceIteration.layout, parts, word, counterLeft]
-    all_goals lia
+  all_goals simp_all [AtInput, ChoiceIteration.layout, parts, word, counterLeft]
+  lia
 
 private def numericName (time : Nat) (control : Nat × Nat) : SAT.Variable :=
   Naming.bits .head (Computability.encodingNatBool.encode time)

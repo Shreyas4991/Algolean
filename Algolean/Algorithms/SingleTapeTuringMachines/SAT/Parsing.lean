@@ -301,7 +301,7 @@ The format checker preserves the tape, restores the head, and reports exactly th
       (origin + word.length) (elapsed + word.length)]
   all_goals cases word
   all_goals simp_all [formatTable, cursor, BiTape.segment]
-  all_goals lia
+  lia
 
 /--
 For every input word, the format checker finishes on its starting cell with the original tape.

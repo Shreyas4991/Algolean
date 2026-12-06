@@ -67,7 +67,7 @@ private theorem seekSeparator_marker_spec (left right : List (Extended Symbol 1)
         final.headPos = origin ∧ cost.steps = elapsed ⦄ := by
   unfold seekSeparator
   vcgen [Spec.while_false_spec]
-  simp_all
+  all_goals simp_all
 
 /-- The scan finds the first separator or writes one at the ending blank. -/
 @[spec] theorem seekSeparator_spec (left right : List (Extended Symbol 1))
@@ -147,7 +147,7 @@ def fillRight (tm : SingleTapeTM (Extended Symbol 1)) : Prog (TMQuery tm) Unit :
   | nil =>
     unfold fillRight
     vcgen [Spec.while_false_spec]
-    simp_all
+    all_goals simp_all
   | cons symbol right ih =>
     unfold fillRight
     vcgen [Spec.while_step_spec (loop := fillRight tm) (hloop := rfl),
@@ -196,7 +196,7 @@ private theorem eraseToSeparator_marker_spec (left : List (Extended Symbol 1))
         final.headPos = origin ∧ cost.steps = elapsed ⦄ := by
   unfold eraseToSeparator
   vcgen [Spec.while_false_spec]
-  simp_all
+  all_goals simp_all
 
 /-- Erasing backward stops at the separator and preserves the prefix before it. -/
 @[spec] theorem eraseToSeparator_spec (n : Nat) (left : List (Extended Symbol 1))
@@ -362,7 +362,7 @@ def firstWord (tm : SingleTapeTM (Extended Symbol 1)) : Prog (TMQuery tm) Unit :
       (origin + (Alphabet.firstWord input).length)
       (elapsed + (Alphabet.firstWord input).length + 2 * (Alphabet.afterMarker input).length + 2)]
   all_goals simp_all [List.map_reverse, cursor_start]
-  all_goals lia
+  lia
 
 /--
 The first-word program computes the ordinary prefix before the first separator, leaving that prefix

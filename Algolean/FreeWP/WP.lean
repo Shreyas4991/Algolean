@@ -35,7 +35,7 @@ structure LHandler (F : Type u → Type v) (Pred : Type w) (EPred : Type z)
   /-- Interpret a primitive operation. -/
   trans {ι : Type u} : F ι → PredTrans Pred EPred ι
   /-- Weaker postconditions yield weaker preconditions. -/
-  monotone {ι : Type u} (op : F ι) : (trans op).monotone
+  monotone {ι : Type u} (op : F ι) : (trans op).Monotone
 
 instance : CoeFun (LHandler F Pred EPred) (fun _ => {ι : Type u} → F ι → PredTrans Pred EPred ι) :=
   ⟨LHandler.trans⟩
@@ -83,12 +83,12 @@ def sum (H₁ : LHandler F Pred EPred) (H₂ : LHandler G Pred EPred) :
 /-- Derive a logical handler from an interpreter into a monad with weakest preconditions. -/
 def ofInterp {m : Type u → Type r} [∀ ι, WP (m ι) ι Pred EPred]
     (interp : ∀ ι : Type u, F ι → m ι) : LHandler F Pred EPred where
-  trans op := WP.wpTrans (interp _ op)
-  monotone op := WP.wp_trans_monotone (interp _ op)
+  trans op := WP.trans (interp _ op)
+  monotone op := WP.trans_monotone (interp _ op)
 
 @[simp] theorem ofInterp_apply {m : Type u → Type r} [∀ ι, WP (m ι) ι Pred EPred]
     (interp : ∀ ι : Type u, F ι → m ι) {ι : Type u} (op : F ι) :
-    LHandler.ofInterp interp op = WP.wpTrans (interp ι op) := rfl
+    LHandler.ofInterp interp op = WP.trans (interp ι op) := rfl
 
 end LHandler
 
@@ -110,7 +110,7 @@ theorem wpH_liftBind (H : LHandler F Pred EPred) {ι : Type u}
     wpH H (x >>= f) = wpH H x >>= fun a => wpH H (f a) := liftM_bind H.trans x f
 
 /-- The free extension of monotone primitive transformers is monotone. -/
-theorem wpH_monotone (H : LHandler F Pred EPred) (x : FreeM F α) : (wpH H x).monotone := by
+theorem wpH_monotone (H : LHandler F Pred EPred) (x : FreeM F α) : (wpH H x).Monotone := by
   induction x with
   | pure a => exact fun _ _ _ _ _ hQ => hQ a
   | lift_bind op k ih =>
@@ -128,7 +128,7 @@ theorem wpH_ofInterp_le_wp_liftM
   | pure a => exact WPMonad.pure_le_wp_pure a Q E
   | lift_bind op k ih =>
     exact PartialOrder.rel_trans
-      (WP.wp_consequence (interp _ op) _ _ E (fun a => ih a))
+      (WP.wp_monotone_post (x := interp _ op) (fun a => ih a))
       (WPMonad.bind_le_wp_bind (interp _ op) _ Q E)
 
 /-- Select the default logical handler for a free effect signature. -/
@@ -138,8 +138,8 @@ class HasHandler (F : Type u → Type v) (Pred : outParam (Type w)) (EPred : out
   handler : LHandler F Pred EPred
 
 instance instWPFreeM [HasHandler F Pred EPred] : WP (FreeM F α) α Pred EPred where
-  wpTrans := wpH HasHandler.handler
-  wp_trans_monotone := wpH_monotone _
+  trans := wpH HasHandler.handler
+  trans_monotone := wpH_monotone _
 
 instance instWPMonadFreeM [HasHandler F Pred EPred] : WPMonad (FreeM F) Pred EPred where
   toWP _ := inferInstance

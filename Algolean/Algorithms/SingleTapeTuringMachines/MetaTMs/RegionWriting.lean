@@ -95,9 +95,8 @@ def appendAcross (tm : SingleTapeTM Symbol) (word : List Symbol) : Nat → Prog 
   | nil =>
     simp only [List.length_nil, appendAcross]
     vcgen [appendWord_spec none left output word label (origin + 1) (elapsed + 1)]
-    all_goals
-      simp_all [regionSpan, TMState.move, TMState.moveCost]
-      all_goals lia
+    all_goals simp_all [regionSpan, TMState.move, TMState.moveCost]
+    lia
   | cons part parts ih =>
     simp only [List.length_cons, appendAcross]
     vcgen [seekRightBlank_segment_spec (StackTape.cons none left)
@@ -110,9 +109,8 @@ def appendAcross (tm : SingleTapeTM Symbol) (word : List Symbol) : Nat → Prog 
         label (origin + 1 + part.length)
         (elapsed + 1 + part.length +
           2 * (regionSpan parts + output.length + word.length) + 8)]
-    all_goals
-      simp_all [regionSpan, TMState.move, TMState.moveCost]
-      all_goals lia
+    all_goals simp_all [regionSpan, TMState.move, TMState.moveCost]
+    all_goals lia
 /-- Appending preserves the crossed words and increases an upper bound by the exact move count. -/
 theorem appendAcross_le_spec (word : List Symbol) (parts : List (List Symbol))
     (output : List Symbol) (left : StackTape Symbol) (label : Option tm.State)
@@ -161,10 +159,9 @@ def appendFromRegion (tm : SingleTapeTM Symbol) (word : List Symbol) (count : Na
   vcgen [appendFromRegion, ha]
   all_goals
     cases input
-    all_goals
-      simp_all [regionSpan, TMState.move, TMState.moveCost, BiTape.segment,
-        BiTape.moveLeft, BiTape.moveRight]
-      all_goals lia
+    all_goals simp_all [regionSpan, TMState.move, TMState.moveCost, BiTape.segment,
+      BiTape.moveLeft, BiTape.moveRight]
+    all_goals lia
 
 /--
 This machine template appends a fixed word beyond the current source region and `count` more
@@ -192,8 +189,7 @@ def appendFromCell (tm : SingleTapeTM Symbol) (restore : Symbol) (word : List Sy
   have ha := appendAcross_spec (tm := tm) word (rest :: parts) output left label origin elapsed
   simp only [List.length_cons] at ha
   vcgen [appendFromCell, ha]
-  all_goals
-    simp_all [regionSpan, TMState.write, BiTape.segment, BiTape.write]
-    all_goals lia
+  all_goals simp_all [regionSpan, TMState.write, BiTape.segment, BiTape.write]
+  lia
 
 end Algolean.Algorithms.SingleTapeTuringMachines

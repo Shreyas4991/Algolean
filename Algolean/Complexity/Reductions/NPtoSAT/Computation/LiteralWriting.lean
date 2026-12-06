@@ -62,6 +62,8 @@ def writePrefix (zero one tick : Γ) (code : CodeSymbol → List Γ)
   else
     appendEarlierAtMark zero one tick (fun bit => code (.inl bit)) true 2 5 11
 
+set_option maxHeartbeats 800000 in
+-- The split postconditions verify three composed tape-writing operations in both branches.
 /-- Writing the start of a literal preserves the selected cells and the head position. -/
 @[spec] theorem writePrefix_spec (zero one : Γ) (hne : zero ≠ one) (tick : Γ)
     (code : CodeSymbol → List Γ) (width : Nat) (hwidth : ∀ symbol, (code symbol).length = width)
@@ -142,12 +144,11 @@ def writePrefix (zero one tick : Γ) (code : CodeSymbol → List Γ)
       Bool.false_eq_true, ite_false, ite_true, List.length_cons, List.length_nil] at hf ht hp
     simp only [writePrefix, Bool.false_eq_true, ite_false, ite_true]
     vcgen [hf, ht, hp]
-    all_goals
-      simp_all [AtPair, pairTape, markedUnaryTape, ActiveChoices.leftWords,
-        ActiveChoices.rightWords, prefixWord, near, crossed, parts, digits, word,
-        timeBetween, positionBefore, positionBetween,
-        front, first, secondOutput, written, position, budget, List.append_assoc]
-      all_goals lia
+    all_goals simp_all [AtPair, pairTape, markedUnaryTape, ActiveChoices.leftWords,
+      ActiveChoices.rightWords, prefixWord, near, crossed, parts, digits, word,
+      timeBetween, positionBefore, positionBetween,
+      front, first, secondOutput, written, position, budget, List.append_assoc]
+    all_goals lia
 
 
 /-- Appending one fixed part of a literal preserves the selected cells and head position. -/
@@ -172,9 +173,8 @@ theorem appendPart_spec (part : List Γ) (tick : Γ) (choice : ActiveChoices)
       (counterLeft [] (choice.leftWords tick))) label origin elapsed
   norm_num only [ActiveChoices.rightWords, List.length_cons, List.length_nil] at ha
   vcgen [ha]
-  all_goals
-    simp_all [AtPair, pairTape, markedUnaryTape, ActiveChoices.rightWords]
-    all_goals lia
+  all_goals simp_all [AtPair, pairTape, markedUnaryTape, ActiveChoices.rightWords]
+  lia
 
 private def writeStateField (zero one tick : Γ) (code : Bool → List Γ) (second : Bool) :
     Prog (TMQuery tm) Unit := do [TMQuery tm]
@@ -217,10 +217,9 @@ private theorem writeStateField_spec (zero one : Γ) (hne : zero ≠ one) (tick 
       List.length_cons, List.length_nil] at hs
     simp only [writeStateField, Bool.false_eq_true, ite_false]
     vcgen [hs]
-    all_goals
-      simp_all [AtPair, pairTape, markedUnaryTape, ActiveChoices.leftWords,
-        ActiveChoices.rightWords, before, between, crossed, parts, word]
-      all_goals lia
+    all_goals simp_all [AtPair, pairTape, markedUnaryTape, ActiveChoices.leftWords,
+      ActiveChoices.rightWords, before, between, crossed, parts, word]
+    lia
   · have hdata : choice.secondState.1 + regionSpan near + regionSpan parts + output.length ≤
         size := by
       simp [near, parts, ActiveChoices.leftWords, ActiveChoices.rightWords, regionSpan]
@@ -234,10 +233,9 @@ private theorem writeStateField_spec (zero one : Γ) (hne : zero ≠ one) (tick 
       List.length_cons, List.length_nil] at hs
     simp only [writeStateField, ite_true]
     vcgen [hs]
-    all_goals
-      simp_all [AtPair, pairTape, markedUnaryTape, ActiveChoices.leftWords,
-        ActiveChoices.rightWords, near, parts]
-      all_goals lia
+    all_goals simp_all [AtPair, pairTape, markedUnaryTape, ActiveChoices.leftWords,
+      ActiveChoices.rightWords, near, parts]
+    lia
 
 /-- This is a selected head variable, optionally at the following time. -/
 @[expose] def headNameAtTime (choice : ActiveChoices) (successor second : Bool) : SAT.Variable :=
@@ -300,10 +298,9 @@ def writeHeadLiteralAtTime (tm : SingleTapeTM Γ) (zero one tick : Γ)
     size (by simpa only [heq, List.append_assoc, secondOutput, first] using hsize)
     label origin (elapsed + 4 * markedNumberBudget width size)
   vcgen [writeHeadLiteralAtTime, hp, hs, hb]
-  all_goals
-    simp_all [AtPair, pairTape, markedUnaryTape, ActiveChoices.rightWords, stem, digits,
-      first, secondOutput, List.append_assoc]
-    all_goals lia
+  all_goals simp_all [AtPair, pairTape, markedUnaryTape, ActiveChoices.rightWords, stem, digits,
+    first, secondOutput, List.append_assoc]
+  all_goals lia
 
 variable [Encodable Γ]
 
@@ -369,10 +366,9 @@ def writeTapeLiteral (tm : SingleTapeTM Γ) (zero one tick : Γ) (code : CodeSym
     (elapsed + 3 * markedNumberBudget width size)
   dsimp only [back] at hb
   vcgen [writeTapeLiteral, hp, hb]
-  all_goals
-    simp_all [AtPair, pairTape, markedUnaryTape, ActiveChoices.rightWords,
-      stem, back, tapeLiteralTime,
-      List.append_assoc]
-    all_goals lia
+  all_goals simp_all [AtPair, pairTape, markedUnaryTape, ActiveChoices.rightWords,
+    stem, back, tapeLiteralTime,
+    List.append_assoc]
+  lia
 
 end Algolean.Algorithms.NPToSAT.Computation.LiteralWriting

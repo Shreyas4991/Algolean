@@ -127,7 +127,7 @@ private theorem walkMarkedLoop_finished_spec (restore : Bool) (resume : State)
       walkMarkedLoop restore resume ⦃ post ⦄ := by
   unfold walkMarkedLoop
   vcgen [Spec.while_false_spec]
-  simp_all
+  all_goals simp_all
 
 /-- The loop restores the replaced digits if requested and stops before the unread name. -/
 private theorem walkMarkedLoop_spec (restore : Bool) (resume : State) (bits name : List Bool)
@@ -538,7 +538,7 @@ private theorem markQuery_correct (between : List Symbol) (bit : Bool) (seen que
       (s.headPos + 1) 1 := by
   apply Spec.runs
   vcgen
-  simp_all [queryTape, TMState.move, TMState.moveCost, TMState.write,
+  all_goals simp_all [queryTape, TMState.move, TMState.moveCost, TMState.write,
     List.map_append, List.reverse_append]
 
 /--
@@ -575,7 +575,7 @@ private theorem compareDigit_match (between : List Symbol) (hbetween : certifica
         (middle.headPos + 1) 1 := by
       apply Spec.runs
       vcgen
-      simp_all [candidateTape, TMState.move, TMState.moveCost, TMState.write,
+      all_goals simp_all [candidateTape, TMState.move, TMState.moveCost, TMState.write,
         List.map_append, List.reverse_append, List.append_assoc]
     have hreturn := htarget.seq (q := toQuery) (by
       intro final hfinal hfinalPos
@@ -1138,9 +1138,9 @@ private theorem lookup_correct_impl (between : List Symbol)
         _ ≤ W ^ 3 + 18 * W ^ 3 := Nat.add_le_add_right hcube _
         _ = 19 * W ^ 3 := by ring
     convert htotal using 1 <;>
-      (try simp only [W, certificateSymbols, List.length_append, List.length_map,
+      (simp only [W, certificateSymbols, List.length_append, List.length_map,
         List.length_cons, TMCost.add_steps, zero_add])
-    all_goals ring
+    ring
 
 /--
 The tape initially contains the binary query name, its ending, the certificate separator, and
