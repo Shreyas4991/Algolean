@@ -27,19 +27,19 @@ namespace Algolean.Algorithms.SingleTapeNTM
 variable {Symbol : Type} [Inhabited Symbol] [Fintype Symbol]
 
 /-- Languages with a fixed nondeterministic decider whose branches all fit the space bound. -/
-def NSPACE [_symbols : Nontrivial Symbol] (space : ℕ → ℕ) : Set (Language Symbol) :=
+def NSPACE (space : ℕ → ℕ) : Set (Language Symbol) :=
   {L | ∃ (decider : NTMQuery.Decider L) (C : ℕ),
     ∀ n, decider.spaceBound n ≤ C * space n + C}
 
 /-- A decider that fits within a space bound also fits within any larger bound. -/
-theorem NSPACE.mono [Nontrivial Symbol] {space space' : ℕ → ℕ}
+theorem NSPACE.mono {space space' : ℕ → ℕ}
     (hle : ∀ n, space n ≤ space' n) : NSPACE (Symbol := Symbol) space ⊆ NSPACE space' := by
   rintro _ ⟨decider, C, hbound⟩
   exact ⟨decider, C, fun n => (hbound n).trans
     (Nat.add_le_add_right (Nat.mul_le_mul_left C (hle n)) C)⟩
 
 /-- A deterministic decider needs no additional space when viewed as a nondeterministic decider. -/
-theorem DSPACE_subset_NSPACE [Nontrivial Symbol] (space : ℕ → ℕ) :
+theorem DSPACE_subset_NSPACE (space : ℕ → ℕ) :
     DSPACE (Symbol := Symbol) space ⊆ NSPACE space := by
   rintro language ⟨f, accept, ⟨computer, C, hbound⟩, hcorrect⟩
   let := computer.symbolDecidableEq

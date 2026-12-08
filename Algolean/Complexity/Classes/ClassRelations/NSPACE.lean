@@ -23,7 +23,7 @@ time, and physical tape space of each completed run in both directions. Conseque
 
 namespace Algolean.Algorithms.ClassRelations
 
-variable {Symbol : Type} [Inhabited Symbol] [Fintype Symbol] [Nontrivial Symbol]
+variable {Symbol : Type} [Inhabited Symbol] [Fintype Symbol]
 
 /-- The two single-tape `NSPACE` classes contain exactly the same languages at every space bound. -/
 theorem NSPACE_eq_singleTapeNTM (space : ℕ → ℕ) :
