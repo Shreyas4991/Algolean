@@ -6,7 +6,7 @@ Authors: Shreyas Srinivas
 
 module
 
-public import Algolean.Complexity.Classes.NP.Verification
+public import Algolean.Complexity.Classes.SingleTapeTM.NP.Verification
 public import AlgoleanTests.Tape
 public meta import Algolean.Algorithms.SingleTapeTuringMachines.MetaTMs.CertificatePadding
 

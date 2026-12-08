@@ -6,7 +6,7 @@ Authors: Shreyas Srinivas
 
 module
 
-public import Algolean.Complexity.Classes.DTIME
+public import Algolean.Complexity.Classes.SingleTapeTM.DTIME
 public import Algolean.Models.SingleTapeNTM.Solves
 
 /-!

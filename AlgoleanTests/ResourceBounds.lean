@@ -6,7 +6,7 @@ Authors: Shreyas Srinivas
 
 module
 
-public import Algolean.Complexity.Classes.DSPACE
+public import Algolean.Complexity.Classes.SingleTapeTM.DSPACE
 
 /-!
 # Boundary cases for single-tape resource classes

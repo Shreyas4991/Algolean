@@ -6,7 +6,7 @@ Authors: Shreyas Srinivas
 
 module
 
-public import Algolean.Complexity.Classes.DTIME
+public import Algolean.Complexity.Classes.SingleTapeTM.DTIME
 
 /-!
 # Deterministic single-tape space classes

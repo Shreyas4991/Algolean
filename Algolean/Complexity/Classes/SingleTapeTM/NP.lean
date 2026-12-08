@@ -7,7 +7,7 @@ Authors: Tanner Duve, Shreyas Srinivas
 module
 
 public import Algolean.Algorithms.SingleTapeTuringMachines.MetaTMs.Augmented
-public import Algolean.Complexity.Classes.P
+public import Algolean.Complexity.Classes.SingleTapeTM.P
 public import Algolean.Models.SingleTapeTM.Alphabet.Pair
 public import Algolean.Models.SingleTapeTM.Alphabet.Lift
 public import Algolean.Models.SingleTapeTM.Composition.MachineComposition
