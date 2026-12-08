@@ -6,7 +6,7 @@ Authors: Shreyas Srinivas
 
 module
 
-public import Algolean.Complexity.Classes.DTIME
+public import Algolean.Complexity.Classes.SingleTapeTM.DTIME
 public import Algolean.Models.SingleTapeNTM.Solves
 
 /-!
@@ -21,7 +21,7 @@ convention, and the input and tape use the same fixed finite alphabet.
 
 @[expose] public section
 
-namespace Algolean.Algorithms
+namespace Algolean.Algorithms.SingleTapeNTM
 
 variable {Symbol : Type} [Inhabited Symbol] [Fintype Symbol]
 
@@ -46,4 +46,4 @@ theorem DTIME_subset_NTIME [Nontrivial Symbol] (time : ℕ → ℕ) :
   exact ⟨NTMQuery.Decider.ofComputesWithin computer.computesWithin language accept hcorrect,
     C, hbound⟩
 
-end Algolean.Algorithms
+end Algolean.Algorithms.SingleTapeNTM

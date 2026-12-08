@@ -6,7 +6,7 @@ Authors: Shreyas Srinivas
 
 module
 
-public import Algolean.Complexity.Classes.P
+public import Algolean.Complexity.Classes.SingleTapeTM.P
 public import Algolean.Models.SingleTapeTM.Composition.MachineComposition
 public import Algolean.Problems.SingleTapeTM.Encodings.Basic
 

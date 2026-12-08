@@ -6,7 +6,7 @@ Authors: Tanner Duve, Shreyas Srinivas
 
 module
 
-public import Algolean.Complexity.Classes.DTIME
+public import Algolean.Complexity.Classes.SingleTapeTM.DTIME
 
 /-!
 # Polynomial-time decision problems

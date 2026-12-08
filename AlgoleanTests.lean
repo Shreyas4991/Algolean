@@ -1,6 +1,7 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
 public import AlgoleanTests.BoundedVerification
+public import AlgoleanTests.CertificateClasses
 public import AlgoleanTests.CircuitExamples
 public import AlgoleanTests.DeutschJozsaExamples
 public import AlgoleanTests.FreeMonadWP
@@ -32,6 +33,7 @@ public import AlgoleanTests.ResourceBounds
 public import AlgoleanTests.SAT
 public import AlgoleanTests.Serialization
 public import AlgoleanTests.SingleTapeNTM
+public import AlgoleanTests.SingleTapeNTMClasses
 public import AlgoleanTests.SingleTapeNTMSyntax
 public import AlgoleanTests.SingleTapeTMAlphabet
 public import AlgoleanTests.SingleTapeTMAlphabetReduction

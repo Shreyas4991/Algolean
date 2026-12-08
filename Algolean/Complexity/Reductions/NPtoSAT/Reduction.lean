@@ -7,7 +7,7 @@ Authors: Shreyas Srinivas
 module
 
 public import Algolean.Complexity.Reductions.NPtoSAT.Computer
-public import Algolean.Complexity.Classes.NP.Verification
+public import Algolean.Complexity.Classes.SingleTapeTM.NP.Verification
 public import Algolean.Models.SingleTapeTM.Composition.KarpReduction
 
 /-!

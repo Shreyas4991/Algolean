@@ -8,7 +8,7 @@ module
 
 public import Algolean.Algorithms.SingleTapeTuringMachines.MetaTMs.CertificatePadding
 public import Algolean.Algorithms.SingleTapeTuringMachines.MetaTMs.Comparison
-public import Algolean.Complexity.Classes.NP
+public import Algolean.Complexity.Classes.SingleTapeTM.NP
 public import Algolean.Problems.SingleTapeTM.Encodings.Certificates
 public import Algolean.Models.SingleTapeTM.BoundedVerificationCompiler
 import Mathlib.Logic.Equiv.List
