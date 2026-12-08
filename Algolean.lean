@@ -77,6 +77,9 @@ public import Algolean.Algorithms.WordRAM.LinearSearch.Common
 public import Algolean.Algorithms.WordRAM.LinearSearch.Complexity
 public import Algolean.Algorithms.WordRAM.LinearSearch.Correctness
 public import Algolean.Complexity.Basic
+public import Algolean.Complexity.Classes.SingleTapeNTM.NP
+public import Algolean.Complexity.Classes.SingleTapeNTM.NSPACE
+public import Algolean.Complexity.Classes.SingleTapeNTM.NTIME
 public import Algolean.Complexity.Classes.SingleTapeTM.DSPACE
 public import Algolean.Complexity.Classes.SingleTapeTM.DTIME
 public import Algolean.Complexity.Classes.SingleTapeTM.NP
