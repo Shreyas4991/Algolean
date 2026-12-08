@@ -77,6 +77,9 @@ public import Algolean.Algorithms.WordRAM.LinearSearch.Common
 public import Algolean.Algorithms.WordRAM.LinearSearch.Complexity
 public import Algolean.Algorithms.WordRAM.LinearSearch.Correctness
 public import Algolean.Complexity.Basic
+public import Algolean.Complexity.Classes.ClassRelations.Certificates
+public import Algolean.Complexity.Classes.ClassRelations.NSPACE
+public import Algolean.Complexity.Classes.ClassRelations.NTIME
 public import Algolean.Complexity.Classes.SingleTapeNTM.NP
 public import Algolean.Complexity.Classes.SingleTapeNTM.NSPACE
 public import Algolean.Complexity.Classes.SingleTapeNTM.NTIME
@@ -164,6 +167,8 @@ public import Algolean.Models.SingleTapeTM.Alphabet.Reduction.Logarithmic
 public import Algolean.Models.SingleTapeTM.Alphabet.Reduction.Machine
 public import Algolean.Models.SingleTapeTM.BoundedVerification
 public import Algolean.Models.SingleTapeTM.BoundedVerificationCompiler
+public import Algolean.Models.SingleTapeTM.Certificates
+public import Algolean.Models.SingleTapeTM.Certificates.Solves
 public import Algolean.Models.SingleTapeTM.Compiler
 public import Algolean.Models.SingleTapeTM.Compiler.Basic
 public import Algolean.Models.SingleTapeTM.Compiler.Internal.Control

@@ -1,6 +1,7 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
 public import AlgoleanTests.BoundedVerification
+public import AlgoleanTests.CertificateClasses
 public import AlgoleanTests.CircuitExamples
 public import AlgoleanTests.DeutschJozsaExamples
 public import AlgoleanTests.FreeMonadWP
