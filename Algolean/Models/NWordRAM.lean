@@ -25,6 +25,9 @@ Each guess costs one time unit and accesses no memory cells. All other instructi
 their WordRAM costs. Each instruction, including each flag test, consumes one unit of
 interpreter fuel. Exhausting fuel returns `none`.
 
+`ofDeterministic` embeds a `WordRAM` program at any point in a path.
+`execute_ofDeterministic` preserves its exact execution and leaves the next choice untouched.
+
 The whole-word guess follows the bounded RAM computation in
 [Arithmetic tensor geometry, §9](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf).
 This module describes individual paths and leaves acceptance and path weights to the caller.
@@ -236,6 +239,118 @@ theorem execute_of_eqOn (h : execute choices fuel program s = some (result, fina
       have hfirst := agree.mono (Set.Ico_subset_Ico_right (choiceIndex_le_of_execute hr))
       rw [← step_eq_of_eqOn q next s hfirst, hrun]
       rfl
+
+/-! ## Deterministic programs -/
+
+/-- Embed one deterministic instruction, recursively translating branch and loop bodies. -/
+@[simp] def ofQuery {α : Type} : WordRAM w k α → NWordRAM w k α
+  | .nop => .nop
+  | .set dst value => .set dst value
+  | .copy dst src => .copy dst src
+  | .load dst addr => .load dst addr
+  | .store addr src => .store addr src
+  | .unop op dst => .unop op dst
+  | .binop op dst x y => .binop op dst x y
+  | .bnot dst src => .bnot dst src
+  | .cmp op x y => .cmp op x y
+  | .clearFlag op => .clearFlag op
+  | .branchCode op yes no => .branchCode op (yes.map ofQuery) (no.map ofQuery)
+  | .whileCode op body => .whileCode op (body.map ofQuery)
+
+/-- Run deterministic code in a nondeterministic program without consuming any guesses. -/
+abbrev ofDeterministic (program : Prog (WordRAM w k) α) : Prog (NWordRAM w k) α :=
+  program.reduceProg ⟨fun q => FreeM.lift (ofQuery q)⟩
+
+private theorem instructions_ofDeterministic (p : Prog (WordRAM w k) Unit) :
+    UnitQuery.instructions result_type (ofDeterministic p) =
+      (WordRAM.Internal.instructions p).map ofQuery := by
+  induction p with
+  | pure _ => rfl
+  | liftBind q next ih =>
+    cases WordRAM.result_type q
+    change UnitQuery.instructions result_type
+      (.liftBind (ofQuery q) (fun a => ofDeterministic (next a))) = _
+    simp only [UnitQuery.instructions, WordRAM.Internal.instructions, List.map_cons, ih]
+
+@[simp] theorem ofDeterministic_branch (op : CmpOp) (yes no : Prog (WordRAM w k) Unit) :
+    ofDeterministic (WordRAM.branch op yes no) =
+      branch op (ofDeterministic yes) (ofDeterministic no) := by
+  simp only [branch, WordRAM.branch, instructions_ofDeterministic]
+  simp [ofDeterministic, Prog.reduceProg]
+
+@[simp] theorem ofDeterministic_whileLoop (op : CmpOp) (body : Prog (WordRAM w k) Unit) :
+    ofDeterministic (WordRAM.whileLoop op body) = whileLoop op (ofDeterministic body) := by
+  simp only [whileLoop, WordRAM.whileLoop, instructions_ofDeterministic]
+  simp [ofDeterministic, Prog.reduceProg]
+
+@[simp] theorem ofDeterministic_whileCompare (op : CmpOp) (x y : Register k)
+    (body : Prog (WordRAM w k) Unit) :
+    ofDeterministic (WordRAM.whileCompare op x y body) =
+      whileCompare op x y (ofDeterministic body) := by
+  have h := ofDeterministic_whileLoop (w := w) (k := k) op
+  simp only [ofDeterministic, Prog.reduceProg] at h
+  simp [ofDeterministic, Prog.reduceProg, WordRAM.whileCompare, whileCompare, h]
+
+-- WordRAM sequences a list with `forM`, while NWordRAM assembles it with its continuation.
+private theorem ofDeterministic_forM (code : List (WordRAM w k Unit))
+    (next : Unit → Prog (WordRAM w k) α) :
+    ofDeterministic (code.forM (fun q => FreeM.lift q) >>= next) =
+      UnitQuery.assemble (code.map ofQuery) (ofDeterministic (next ())) := by
+  induction code with
+  | nil => rfl
+  | cons q rest ih =>
+    exact congrArg (fun p => FreeM.liftBind (ofQuery q) (fun _ => p)) ih
+
+variable (choices)
+
+/-- Embedding commutes with a single step, including the code scheduled by a flag test. -/
+theorem step_ofDeterministic (q : WordRAM w k α) (next : α → Prog (WordRAM w k) β)
+    (s : NRAMState w k) :
+    step choices (ofQuery q) (fun a => ofDeterministic (next a)) s =
+      let pending := WordRAM.step q next s.machine
+      ⟨pending.cost, {s with machine := pending.machine}, ofDeterministic pending.program⟩ := by
+  cases q <;> simp only [ofQuery, step, WordRAM.step]
+  all_goals split <;> simp only [ofDeterministic_forM]
+  simp [ofDeterministic, Prog.reduceProg]
+
+/-- Every fuel budget gives the same result, cost, physical state and remaining fuel.
+The starting choice index is preserved even when the code follows an earlier guess. -/
+theorem execute_ofDeterministic (fuel : Nat) (program : Prog (WordRAM w k) α)
+    (s : NRAMState w k) :
+    execute choices fuel (ofDeterministic program) s =
+      (WordRAM.execute fuel program s.machine).map fun (result, final) =>
+        (result, ⟨{s with machine := final.machine}, final.fuel⟩) := by
+  simp only [FuelExecMonad.execute_eq_run]
+  induction fuel generalizing program s with
+  | zero => cases program <;> rfl
+  | succ fuel ih =>
+    cases program with
+    | pure _ => rfl
+    | liftBind q next =>
+      change (interpreter choices).run (fuel + 1)
+        (.liftBind (ofQuery q) (fun a => ofDeterministic (next a))) s = _
+      simp only [FuelExecMonad.Interpreter.run, interpreter_step, step_ofDeterministic,
+        WordRAM.interpreter, ih, Option.bind_eq_bind, Option.bind_map, Option.map_bind]
+      rfl
+
+/-- A successful embedded run is exactly a deterministic run with unchanged choice index. -/
+@[simp] theorem execute_ofDeterministic_eq_some_iff (fuel : Nat)
+    (program : Prog (WordRAM w k) α) (s : NRAMState w k) (result : AddWriter (RAMCost w) α)
+    (final : NRAMState w k) (remaining : Nat) :
+    execute choices fuel (ofDeterministic program) s = some (result, ⟨final, remaining⟩) ↔
+      WordRAM.execute fuel program s.machine = some (result, ⟨final.machine, remaining⟩) ∧
+        final.choiceIndex = s.choiceIndex := by
+  rw [execute_ofDeterministic]
+  cases final
+  cases WordRAM.execute fuel program s.machine <;> grind
+
+/-- Embedding preserves and reflects completion with the exact same cost. -/
+@[simp] theorem completes_ofDeterministic_iff (program : Prog (WordRAM w k) Unit)
+    (s : NRAMState w k) (cost : RAMCost w) (final : NRAMState w k) :
+    Completes choices (ofDeterministic program) s cost final ↔
+      WordRAM.Completes program s.machine cost final.machine ∧
+        final.choiceIndex = s.choiceIndex := by
+  simp only [Completes, WordRAM.Completes, execute_ofDeterministic_eq_some_iff, exists_and_right]
 
 end NWordRAM
 
