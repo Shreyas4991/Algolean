@@ -94,6 +94,25 @@ example : (NWordRAM.execute (fun _ => 41) 2 (do [NWordRAM 8 1]
       (fun r => (r.snd.machine.machine.Registers 0, r.snd.machine.choiceIndex,
         r.fst.tell.time, r.snd.fuel)) = some (42, 1, 2, 0) := by decide
 
+-- The embedded loop uses the first guess and leaves the next word for the second guess.
+example : (NWordRAM.execute (fun i => if i = 0 then 1 else 7) 7 (do [NWordRAM 8 2]
+    guess 0
+    ofDeterministic (do [WordRAM 8 2]
+      whileₚ .ult 1 0 do
+        inc 1)
+    guess 0) NRAMState.zero).map (fun (result, s) =>
+      (s.machine.machine.Registers 0, s.machine.machine.Registers 1, s.machine.choiceIndex,
+        result.tell.time, s.fuel)) = some (7, 1, 2, 5, 0) := by decide
+
+-- A completion proof transfers directly, even when the program starts with a loop.
+example (choices : Nat → Word w) (body : Prog (WordRAM w k) Unit)
+    (s t : WordRAM.RAMState w k) (cost : WordRAM.RAMCost w) (i : Nat)
+    (h : WordRAM.Completes (WordRAM.whileLoop .eq body) s cost t) :
+    NWordRAM.Completes choices (NWordRAM.ofDeterministic (do [WordRAM w k]
+      whileₚ .eq do
+        body)) ⟨s, i⟩ cost ⟨t, i⟩ := by
+  simpa using h
+
 section BothScopes
 
 open scoped WordRAM NWordRAM Prog

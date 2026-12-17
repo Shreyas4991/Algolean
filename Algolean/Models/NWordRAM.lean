@@ -268,47 +268,24 @@ where
 
 /-- Run deterministic code in a nondeterministic program without consuming any guesses. -/
 abbrev ofDeterministic (program : Prog (WordRAM w k) α) : Prog (NWordRAM w k) α :=
-  program.reduceProg ⟨fun q => FreeM.lift (ofQuery q)⟩
-
-private theorem instructions_ofDeterministic (p : Prog (WordRAM w k) Unit) :
-    UnitQuery.instructions result_type (ofDeterministic p) =
-      (WordRAM.Internal.instructions p).map ofQuery := by
-  induction p with
-  | pure _ => rfl
-  | liftBind q next ih =>
-    cases WordRAM.result_type q
-    change UnitQuery.instructions result_type
-      (.liftBind (ofQuery q) (fun a => ofDeterministic (next a))) = _
-    simp only [UnitQuery.instructions, WordRAM.Internal.instructions, List.map_cons, ih]
+  program.mapQueries ofQuery
 
 @[simp] theorem ofDeterministic_branch (op : CmpOp) (yes no : Prog (WordRAM w k) Unit) :
     ofDeterministic (WordRAM.branch op yes no) =
       branch op (ofDeterministic yes) (ofDeterministic no) := by
-  simp only [branch, WordRAM.branch, instructions_ofDeterministic]
-  simp [ofDeterministic, Prog.reduceProg]
+  simp [branch, WordRAM.branch, UnitQuery.instructions_mapQueries WordRAM.result_type]
 
 @[simp] theorem ofDeterministic_whileLoop (op : CmpOp) (body : Prog (WordRAM w k) Unit) :
     ofDeterministic (WordRAM.whileLoop op body) = whileLoop op (ofDeterministic body) := by
-  simp only [whileLoop, WordRAM.whileLoop, instructions_ofDeterministic]
-  simp [ofDeterministic, Prog.reduceProg]
+  simp [whileLoop, WordRAM.whileLoop, UnitQuery.instructions_mapQueries WordRAM.result_type]
 
 @[simp] theorem ofDeterministic_whileCompare (op : CmpOp) (x y : Register k)
     (body : Prog (WordRAM w k) Unit) :
     ofDeterministic (WordRAM.whileCompare op x y body) =
       whileCompare op x y (ofDeterministic body) := by
-  have h := ofDeterministic_whileLoop (w := w) (k := k) op
-  simp only [ofDeterministic, Prog.reduceProg] at h
-  simp [ofDeterministic, Prog.reduceProg, WordRAM.whileCompare, whileCompare, h]
-
--- WordRAM sequences a list with `forM`, while NWordRAM assembles it with its continuation.
-private theorem ofDeterministic_forM (code : List (WordRAM w k Unit))
-    (next : Unit → Prog (WordRAM w k) α) :
-    ofDeterministic (code.forM (fun q => FreeM.lift q) >>= next) =
-      UnitQuery.assemble (code.map ofQuery) (ofDeterministic (next ())) := by
-  induction code with
-  | nil => rfl
-  | cons q rest ih =>
-    exact congrArg (fun p => FreeM.liftBind (ofQuery q) (fun _ => p)) ih
+  change (do FreeM.lift (cmp (w := w) op x y); ofDeterministic (WordRAM.whileLoop op _)) = _
+  rw [ofDeterministic_whileLoop]
+  simp [whileCompare]
 
 variable (choices)
 
@@ -319,8 +296,7 @@ theorem step_ofDeterministic (q : WordRAM w k α) (next : α → Prog (WordRAM w
       let pending := WordRAM.step q next s.machine
       ⟨pending.cost, {s with machine := pending.machine}, ofDeterministic pending.program⟩ := by
   cases q <;> simp only [ofQuery, ofQuery.block_eq_map, step, WordRAM.step]
-  all_goals split <;> simp only [ofDeterministic_forM]
-  simp [ofDeterministic, Prog.reduceProg]
+  all_goals split <;> simp [UnitQuery.mapQueries_assemble]
 
 /-- Every fuel budget gives the same result, cost, physical state and remaining fuel.
 The starting choice index is preserved even when the code follows an earlier guess. -/
@@ -328,22 +304,15 @@ theorem execute_ofDeterministic (fuel : Nat) (program : Prog (WordRAM w k) α)
     (s : NRAMState w k) :
     execute choices fuel (ofDeterministic program) s =
       (WordRAM.execute fuel program s.machine).map fun (result, final) =>
-        (result, ⟨{s with machine := final.machine}, final.fuel⟩) := by
-  simp only [FuelExecMonad.execute_eq_run]
-  induction fuel generalizing program s with
-  | zero => cases program <;> rfl
-  | succ fuel ih =>
-    cases program with
-    | pure _ => rfl
-    | liftBind q next =>
-      change (interpreter choices).run (fuel + 1)
-        (.liftBind (ofQuery q) (fun a => ofDeterministic (next a))) s = _
-      simp only [FuelExecMonad.Interpreter.run, interpreter_step, step_ofDeterministic,
-        WordRAM.interpreter, ih, Option.bind_eq_bind, Option.bind_map, Option.map_bind]
-      rfl
+        (result, ⟨{s with machine := final.machine}, final.fuel⟩) :=
+  FuelExecMonad.execute_mapQueries ofQuery (fun t => {s with machine := t})
+    (fun q next t => step_ofDeterministic choices q next {s with machine := t})
+    fuel program s.machine
 
+-- Simplify the whole run before the branch and loop lemmas push the embedding into its body.
 /-- A successful embedded run is exactly a deterministic run with unchanged choice index. -/
-@[simp] theorem execute_ofDeterministic_eq_some_iff (fuel : Nat)
+@[simp↓]
+theorem execute_ofDeterministic_eq_some_iff (fuel : Nat)
     (program : Prog (WordRAM w k) α) (s : NRAMState w k) (result : AddWriter (RAMCost w) α)
     (final : NRAMState w k) (remaining : Nat) :
     execute choices fuel (ofDeterministic program) s = some (result, ⟨final, remaining⟩) ↔
@@ -354,7 +323,8 @@ theorem execute_ofDeterministic (fuel : Nat) (program : Prog (WordRAM w k) α)
   cases WordRAM.execute fuel program s.machine <;> grind
 
 /-- Embedding preserves and reflects completion with the exact same cost. -/
-@[simp] theorem completes_ofDeterministic_iff (program : Prog (WordRAM w k) Unit)
+@[simp↓]
+theorem completes_ofDeterministic_iff (program : Prog (WordRAM w k) Unit)
     (s : NRAMState w k) (cost : RAMCost w) (final : NRAMState w k) :
     Completes choices (ofDeterministic program) s cost final ↔
       WordRAM.Completes program s.machine cost final.machine ∧
