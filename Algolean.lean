@@ -141,6 +141,8 @@ public import Algolean.Models.GenericGroup
 public import Algolean.Models.ListComparisonSearch
 public import Algolean.Models.ListComparisonSort
 public import Algolean.Models.ListDataStructs
+public import Algolean.Models.NWordRAM
+public import Algolean.Models.NWordRAMSyntax
 public import Algolean.Models.Quantum.Circuit
 public import Algolean.Models.Quantum.Embed
 public import Algolean.Models.Quantum.Hadamard
