@@ -22,6 +22,7 @@ public import AlgoleanTests.NPToSATCertificateChoices
 public import AlgoleanTests.NPToSATFormula
 public import AlgoleanTests.NPToSATOutput
 public import AlgoleanTests.NPToSATVariableNames
+public import AlgoleanTests.NWordRAMSyntax
 public import AlgoleanTests.NaivePatternSearchExamples
 public import AlgoleanTests.Problems
 public import AlgoleanTests.ProgExamples
