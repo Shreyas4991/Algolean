@@ -59,4 +59,29 @@ theorem execute_invariant (Inv : σ → Cost → σ → Prop)
         obtain ⟨rfl, rfl⟩ := h
         exact hseq _ _ _ _ _ (hstep q next s) (ih hr)
 
+/-- If a query translation preserves each step's cost and carries its state and pending code
+to the corresponding target step, then it preserves execution at every fuel budget.
+This includes fuel exhaustion and the unused fuel of a successful run. -/
+theorem execute_mapQueries {Q₁ Q₂ : Type u → Type u} {τ : Type u}
+    {I₁ : Interpreter Q₁ σ Cost} {I₂ : Interpreter Q₂ τ Cost}
+    (f : ∀ {ι}, Q₁ ι → Q₂ ι) (g : σ → τ)
+    (hstep : ∀ {ι β} (q : Q₁ ι) (next : ι → Prog Q₁ β) (s : σ),
+      I₂.step (f q) (fun a => Prog.mapQueries (next a) f) (g s) =
+        let pending := I₁.step q next s
+        ⟨pending.cost, g pending.machine, pending.program.mapQueries f⟩)
+    (fuel : Nat) (program : Prog Q₁ α) (s : σ) :
+    execute I₂.toModel fuel (program.mapQueries f) (g s) =
+      (execute I₁.toModel fuel program s).map fun (result, final) =>
+        (result, ⟨g final.machine, final.fuel⟩) := by
+  simp only [execute_eq_run]
+  induction fuel generalizing program s with
+  | zero => cases program <;> rfl
+  | succ fuel ih =>
+    cases program with
+    | pure _ => rfl
+    | liftBind q next =>
+      change I₂.run (fuel + 1) (.liftBind (f q) (fun a => Prog.mapQueries (next a) f)) (g s) = _
+      simp only [Interpreter.run, hstep, ih, Option.bind_eq_bind, Option.bind_map, Option.map_bind]
+      rfl
+
 end Algolean.Algorithms.FuelExecMonad

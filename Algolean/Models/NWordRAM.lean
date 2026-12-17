@@ -254,8 +254,17 @@ theorem execute_of_eqOn (h : execute choices fuel program s = some (result, fina
   | .bnot dst src => .bnot dst src
   | .cmp op x y => .cmp op x y
   | .clearFlag op => .clearFlag op
-  | .branchCode op yes no => .branchCode op (yes.map ofQuery) (no.map ofQuery)
-  | .whileCode op body => .whileCode op (body.map ofQuery)
+  | .branchCode op yes no => .branchCode op (block yes) (block no)
+  | .whileCode op body => .whileCode op (block body)
+where
+  /-- Recurse structurally through nested instructions so concrete programs reduce in Lean. -/
+  block : List (WordRAM w k Unit) → List (NWordRAM w k Unit)
+    | [] => []
+    | q :: qs => ofQuery q :: block qs
+
+@[simp] theorem ofQuery.block_eq_map (code : List (WordRAM w k Unit)) :
+    ofQuery.block code = code.map ofQuery := by
+  induction code <;> simp_all [ofQuery.block]
 
 /-- Run deterministic code in a nondeterministic program without consuming any guesses. -/
 abbrev ofDeterministic (program : Prog (WordRAM w k) α) : Prog (NWordRAM w k) α :=
@@ -309,7 +318,7 @@ theorem step_ofDeterministic (q : WordRAM w k α) (next : α → Prog (WordRAM w
     step choices (ofQuery q) (fun a => ofDeterministic (next a)) s =
       let pending := WordRAM.step q next s.machine
       ⟨pending.cost, {s with machine := pending.machine}, ofDeterministic pending.program⟩ := by
-  cases q <;> simp only [ofQuery, step, WordRAM.step]
+  cases q <;> simp only [ofQuery, ofQuery.block_eq_map, step, WordRAM.step]
   all_goals split <;> simp only [ofDeterministic_forM]
   simp [ofDeterministic, Prog.reduceProg]
 

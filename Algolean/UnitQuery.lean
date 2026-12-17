@@ -64,4 +64,24 @@ theorem assemble_bind (code : List (Q Unit)) (next : Prog Q α) (cont : α → P
     funext _
     exact ih
 
+variable {R : Type → Type}
+
+/-- Translating a program before extracting its instructions maps the translation over the list. -/
+theorem instructions_mapQueries (source : ∀ {α}, Q α → α = Unit)
+    (target : ∀ {α}, R α → α = Unit) (f : ∀ {α}, Q α → R α) (p : Prog Q Unit) :
+    instructions target (p.mapQueries f) = (instructions source p).map f := by
+  induction p with
+  | pure _ => rfl
+  | liftBind q next ih =>
+    cases source q
+    change instructions target (.liftBind (f q) (fun a => Prog.mapQueries (next a) f)) = _
+    simp only [instructions, List.map_cons, ih]
+
+/-- Translating an assembled program translates both the stored code and the continuation. -/
+theorem mapQueries_assemble (f : ∀ {ι}, Q ι → R ι) (code : List (Q Unit)) (next : Prog Q α) :
+    (assemble code next).mapQueries f = assemble (code.map f) (next.mapQueries f) := by
+  induction code with
+  | nil => rfl
+  | cons q _ ih => exact congrArg (fun p => FreeM.liftBind (f q) (fun _ => p)) ih
+
 end Algolean.Algorithms.UnitQuery

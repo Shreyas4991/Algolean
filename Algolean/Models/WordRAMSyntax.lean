@@ -17,34 +17,31 @@ and loops. Use `open scoped WordRAM Prog` for notation outside typed blocks.
 
 ## Instructions
 
-The names below refer to registers. In `mem[addr]`, the address is held in register `addr`.
+Each assignment represents one machine instruction. The left side names the destination
+register or memory cell. The right side specifies the word to write.
 
-- `dst ←ᵣ x + y`: add two registers and store the result in `dst`.
-  Subtraction and bitwise operations use the same form.
-- `dst ←ᵣ ~~~src`: flip every bit of `src` and store the result in `dst`.
-- `dst ←ᵣ src`: copy a register.
-- `dst ←ᵣ imm[value]`: set a register to a constant.
-- `dst ←ᵣ mem[addr]`: load a memory cell into a register.
-- `mem[addr] ←ᵣ src`: store a register in a memory cell.
-- `reset op`: set the selected comparison flag to false.
-- `nop`: leave the machine state unchanged and charge one time unit.
+- `dst ←ᵣ x + y` adds the words in registers `x` and `y`. Subtraction and binary bitwise
+  operations use the same form.
+- `dst ←ᵣ ~~~src` complements the word in `src`.
+- `dst ←ᵣ src` copies a register, and `dst ←ᵣ imm[value]` writes a constant.
+- `dst ←ᵣ mem[addr]` and `mem[addr] ←ᵣ src` read and write the memory cell whose address
+  is stored in register `addr`.
+- `reset op` clears one comparison flag.
+- `nop` consumes one time unit and leaves the machine state unchanged.
 
-Write each word operation as a separate instruction. Parenthesize compound Lean
-expressions used as register arguments. Assignment has precedence 10.
+Assignment has precedence 10. Parenthesize compound Lean expressions used as register arguments.
 
 ## Branches and loops
 
-- `ifₚ condition then ... else ...`: run the selected body.
-  Use `flag op` to check an existing flag, or `test op x y` to compare two registers.
-- `whileₚ op do ...`: repeat while the selected flag is true.
-  The body must update the flag if the loop is to stop.
-- `whileₚ op x y do ...`: compare registers before each iteration and stop when
-  the comparison is false.
-- `repeat [n]`: run an indented body `n` times.
+- `ifₚ condition then ... else ...` runs the branch selected by the condition.
+  Use `flag op` to check an existing flag or `test op x y` to compare two registers.
+- `whileₚ op do ...` repeats while a flag is true. The body must clear the flag to stop the loop.
+- `whileₚ op x y do ...` compares the registers before each iteration and stops when the
+  comparison is false.
+- `repeat [n]` runs an indented body `n` times.
 
-Branch and loop bodies return `Unit`. Comparisons cost one time unit; checking an
-existing flag costs no time. The notation expands to the definitions in `WordRAM.lean`
-and adds no operations of its own.
+Branch and loop bodies return `Unit`. A register comparison costs one time unit.
+Reading an existing flag consumes one unit of interpreter fuel and no RAM time.
 -/
 
 @[expose] public section
@@ -53,14 +50,17 @@ namespace Algolean.Algorithms.Prog
 
 section ControlFlowNotation
 
-/-- Model-controlled `if` inside a `do` block; enable with `open scoped Prog`. -/
+/-- `ifₚ condition then yes else no` lets the model select which of the two blocks to run.
+Both blocks return `Unit`, so the choice stays inside the model. -/
 scoped syntax "ifₚ " term " then " doSeq ppDedent(ppLine) "else " doSeq : doElem
 
+/-- The expansion passes each branch to `Prog.ifThenElse` as a separate program. -/
 scoped macro_rules
   | `(doElem| ifₚ $condition then $yes else $no) =>
     `(doElem| Prog.ifThenElse $condition (do $yes) (do $no))
 
-/-- Repeat an indented `Unit` body a fixed number of times; enable with `open scoped Prog`. -/
+/-- `repeat [n]` runs the indented body exactly `n` times. The condition passed to
+`Prog.repeatLoop` always selects the body, so the count alone controls repetition. -/
 scoped macro "repeat " "[" count:term "]" ppLine body:doSeq : doElem =>
   `(doElem| Prog.repeatLoop (fun yes _ => yes) (do $body) $count)
 
@@ -74,80 +74,91 @@ open Lean Elab Term PrettyPrinter Delaborator
 
 namespace Internal
 
+/-- `openWordTypes` makes the shared register, word, and operation types available by their
+short names during elaboration and pretty-printing. -/
 private meta def openWordTypes (ctx : Core.Context) : Core.Context :=
   let shared := [`BinOp, `CmpOp, `Register, `UnOp, `Word]
   let decls := shared.map fun n => OpenDecl.explicit n (``WordRAM ++ n)
   { ctx with openDecls := decls ++ ctx.openDecls }
 
+/-- `openModel` opens the selected RAM namespace alongside the shared word types.
+This lets a block refer to its own `flag` and `test` without qualifying their names. -/
 private meta def openModel (model : Name) (ctx : Core.Context) : Core.Context :=
   openWordTypes { ctx with openDecls := .simple model [] :: ctx.openDecls }
 
-/-- Print the operation names in the form matched by the generated register notation. -/
+/-- `delabOp` prints operation names such as `BinOp.add` in the short form that Lean's
+generated pretty-printers recognize. This lets Lean display a query as `dst ←ᵣ x + y`
+even when the caller has not opened `WordRAM`. -/
 meta def delabOp : Delab :=
   withTheReader Core.Context openWordTypes delabApp
 
 set_option hygiene false in
-/-- Install the shared notation and its pretty-printers in a RAM namespace.
-Resolve constructor names at the call site so each scope uses its own queries. -/
+/-- `declare_ram_notation` installs the shared instruction syntax and pretty-printers in the
+current RAM namespace. Disabling hygiene for this command lets names such as `binop` resolve
+to the constructors of the model that invokes it. -/
 scoped macro (name := declareRAMNotation) "declare_ram_notation" : command =>
   `(
     attribute [scoped app_delab binop, scoped app_delab unop, scoped app_delab test]
       Algolean.Algorithms.WordRAM.Internal.delabOp
-    /-- Compare the contents of two registers for equality. -/
+    /-- `x =ᵣ y` tests whether registers `x` and `y` contain the same word. -/
     scoped notation:50 x:51 " =ᵣ " y:51 => test CmpOp.eq x y
-    /-- Compare the contents of two registers as unsigned words. -/
+    /-- `x <ᵣ y` tests whether the unsigned word in `x` is smaller than the one in `y`. -/
     scoped notation:50 x:51 " <ᵣ " y:51 => test CmpOp.ult x y
-    /-- Indented looping syntax over an existing machine comparison flag. -/
+    /-- `whileₚ op do body` repeats `body` while the existing flag `op` is true.
+    The loop reads the flag again after each iteration. -/
     scoped macro "whileₚ " op:term:max " do " body:doSeq : doElem =>
       `(doElem| whileLoop $$op (do $$body))
-    /-- Indented looping syntax that performs a fresh register comparison each time. -/
+    /-- `whileₚ op x y do body` compares `x` and `y` using `op` before each iteration.
+    The loop stops as soon as the comparison is false. -/
     scoped macro "whileₚ " op:term:max x:term:max y:term:max " do " body:doSeq : doElem =>
       `(doElem| whileCompare $$op $$x $$y (do $$body))
-    /-- Add two source registers into the destination. -/
+    /-- `dst ←ᵣ x + y` writes the sum of `x` and `y` to `dst` modulo `2 ^ w`. -/
     scoped notation:10 (name := ramAdd) dst:max " ←ᵣ " x:max " + " y:max =>
       binop BinOp.add dst x y
-    /-- Subtract the second source register from the first into the destination. -/
+    /-- `dst ←ᵣ x - y` subtracts `y` from `x` and writes the result to `dst` modulo `2 ^ w`. -/
     scoped notation:10 (name := ramSub) dst:max " ←ᵣ " x:max " - " y:max =>
       binop BinOp.sub dst x y
-    /-- Increase the word in the destination register by one. -/
+    /-- `inc dst` adds one to `dst`, wrapping to zero on overflow. -/
     scoped notation:10 (name := ramInc) "inc" dst:max =>
       unop UnOp.inc dst
-    /-- Decrease the word in the destination register by one. -/
+    /-- `dec dst` subtracts one from `dst`, wrapping to the largest word on underflow. -/
     scoped notation:10 (name := ramDec) "dec" dst:max =>
       unop UnOp.dec dst
-    /-- Bitwise AND of two source registers into the destination. -/
+    /-- `dst ←ᵣ x &&& y` writes the bitwise AND of `x` and `y` to `dst`. -/
     scoped notation:10 (name := ramAnd) dst:max " ←ᵣ " x:max " &&& " y:max =>
       binop BinOp.band dst x y
-    /-- Bitwise OR of two source registers into the destination. -/
+    /-- `dst ←ᵣ x ||| y` writes the bitwise OR of `x` and `y` to `dst`. -/
     scoped notation:10 (name := ramOr) dst:max " ←ᵣ " x:max " ||| " y:max =>
       binop BinOp.bor dst x y
-    /-- Bitwise XOR of two source registers into the destination. -/
+    /-- `dst ←ᵣ x ^^^ y` writes the bitwise XOR of `x` and `y` to `dst`. -/
     scoped notation:10 (name := ramXor) dst:max " ←ᵣ " x:max " ^^^ " y:max =>
       binop BinOp.bxor dst x y
-    /-- Shift left by the word held in the second source register. -/
+    /-- `dst ←ᵣ x <<< y` shifts `x` left by the unsigned value of `y` and writes the
+    result to `dst`. The shift fills the low bits with zeros. -/
     scoped notation:10 (name := ramShl) dst:max " ←ᵣ " x:max " <<< " y:max =>
       binop BinOp.shl dst x y
-    /-- Shift right by the word held in the second source register. -/
+    /-- `dst ←ᵣ x >>> y` shifts `x` right by the unsigned value of `y` and writes the
+    result to `dst`. The shift fills the high bits with zeros. -/
     scoped notation:10 (name := ramShr) dst:max " ←ᵣ " x:max " >>> " y:max =>
       binop BinOp.shr dst x y
-    /-- Complement the source register into the destination. -/
+    /-- `dst ←ᵣ ~~~src` flips every bit of the word in `src` and writes the result to `dst`. -/
     scoped notation:10 (name := ramNot) dst:max " ←ᵣ " "~~~" src:max =>
       bnot dst src
-    /-- Copy the source register into the destination. -/
+    /-- `dst ←ᵣ src` copies the word in register `src` to register `dst`. -/
     scoped notation:10 (name := ramCopy) dst:max " ←ᵣ " src:max =>
       copy dst src
-    /-- Set the destination register to an immediate word. -/
+    /-- `dst ←ᵣ imm[value]` writes the constant word `value` to register `dst`. -/
     scoped notation:10 (name := ramSet) dst:max " ←ᵣ " "imm[" value "]" =>
       set dst value
-    /-- Load memory at the address held in a register into the destination. -/
+    /-- `dst ←ᵣ mem[addr]` loads the word at the address held in `addr` into `dst`. -/
     scoped notation:10 (name := ramLoad) dst:max " ←ᵣ " "mem[" addr "]" =>
       load dst addr
-    /-- Store a source register at the address held in another register. -/
+    /-- `mem[addr] ←ᵣ src` stores the word in `src` at the address held in `addr`. -/
     scoped notation:10 (name := ramStore) "mem[" addr "]" " ←ᵣ " src:max =>
       store addr src
-    /-- Do nothing for one time unit. -/
+    /-- `nop` consumes one time unit and leaves the machine state unchanged. -/
     scoped notation (name := ramNop) "nop" => nop
-    /-- Reset the selected comparison flag to false, leaving other flags unchanged. -/
+    /-- `reset op` clears the flag for `op` and preserves all other flags. -/
     scoped notation (name := ramReset) "reset " op:max => clearFlag op
   )
 
@@ -156,18 +167,21 @@ end Internal
 open scoped Internal in
 declare_ram_notation
 
--- The nondeterministic scope is installed by the separate NWordRAMSyntax module.
+/-- `ramModels` lists the query types that can introduce a RAM block. The parser refers to
+`NWordRAM` by name so that deterministic programs can use this module independently. -/
 private meta def ramModels : List Name := [``WordRAM, `Algolean.Algorithms.NWordRAM]
 
--- Follow abbreviations here because the body must be parsed before term elaboration.
+/-- `ramModel?` follows abbreviations to find the RAM query type at the head of a block.
+The parser needs this information before Lean can elaborate the body. -/
 private meta partial def ramModel? (env : Environment) (name : Name) : Option Name := do
   if ramModels.contains name then return name
   let info ← env.find? name
   guard info.hints.isAbbrev
   ramModel? env (← (← info.value?).getLambdaBody.getAppFn.constName?)
 
--- Restrict the extra keywords to RAM blocks. In particular, leave a list at the
--- start of an ordinary Lean `do` block alone.
+/-- `withRAMNotation` reads the block header and enables the selected model's syntax and
+`Prog` control flow while parsing the body. It rejects unrelated headers so that a list at
+the start of an ordinary Lean `do` block keeps its usual meaning. -/
 private meta def withRAMNotation (p : Parser.ParserFn) : Parser.ParserFn := fun c s =>
   let header := Parser.Term.dropParens s.stxStack.back
   let head := if header.isOfKind ``Parser.Term.app then header[0] else header
@@ -180,15 +194,16 @@ private meta def withRAMNotation (p : Parser.ParserFn) : Parser.ParserFn := fun 
       let env := Parser.parserExtension.activateScoped env (model?.getD ``WordRAM)
       { ctx with env, tokens := (Parser.parserExtension.getState env).tokens }) p c s
 
--- Once the header is known to be RAM, prefer this parser over the generic
--- `do [queryType]` parser installed by the Turing machine scopes.
-/-- Fix the instruction set, word width and register count for one RAM block. -/
+/-- `ramBlock` parses `do [WordRAM w k]` and `do [NWordRAM w k]` with the instruction set,
+word width, and register count specified by the header. Its priority lets a recognized RAM
+header take precedence over the same `do […]` syntax in the Turing machine scopes. -/
 @[term_parser (high + 1)]
 meta def ramBlock := leading_parser
   "do " >> "[" >> Parser.termParser >> Parser.withFn withRAMNotation ("]" >> Parser.Term.doSeq)
 
--- Select the model's notation before elaborating each do element. Nested blocks
--- have their own model, word width and register count.
+/-- `annotateInstructions` selects the notation for the current model when several scopes
+are open and gives each primitive instruction the type `queryType Unit`. It leaves nested RAM
+blocks untouched so that each can specify its own model, word width, and register count. -/
 private meta partial def annotateInstructions (queryType : Term) (model : Name)
     (stx : Syntax) : TermElabM Syntax := do
   if stx.isOfKind ``ramBlock then
@@ -209,7 +224,9 @@ private meta partial def annotateInstructions (queryType : Term) (model : Name)
       return ← `(($instruction : $queryType Unit))
   return stx
 
-/-- Resolve the query type once per block, including when it is given by an abbreviation. -/
+/-- `elabRamBlock` resolves the query type once and elaborates the annotated body as a
+`Prog queryType Unit` in the model's namespace. It records the model on the resulting expression
+so the pretty-printer can recover the block's notation later. -/
 @[term_elab ramBlock]
 meta def Internal.elabRamBlock : TermElab := fun stx expectedType => do
   let `(do [$queryType:term] $body:doSeq) := stx | throwUnsupportedSyntax
@@ -223,7 +240,8 @@ meta def Internal.elabRamBlock : TermElab := fun stx expectedType => do
       (do $body : Prog $queryType Unit))) expectedType
   return mkMData (MData.empty.setName ``ramBlock model) program
 
-/-- Restore a block's notation when printing it outside the scope in which it was elaborated. -/
+/-- `delabRamBlock` reads the model recorded by `elabRamBlock` and temporarily restores its
+namespace and notation while printing the program. The caller's scope stays unchanged. -/
 @[delab mdata.Algolean.Algorithms.WordRAM.ramBlock]
 meta def Internal.delabRamBlock : Delab := do
   let .mdata md _ ← SubExpr.getExpr | failure

@@ -7,6 +7,7 @@ Authors: Shreyas Srinivas
 module
 
 public import Algolean.FuelExecMonad
+public import Algolean.UnitQuery
 public import Mathlib.Data.Finset.Card
 
 /-!
@@ -232,18 +233,8 @@ theorem result_type (q : WordRAM w k α) : α = Unit := by
 namespace Internal
 
 /-- Store a fixed program as the body of a structured control instruction. -/
-def instructions : Prog (WordRAM w k) Unit → List (WordRAM w k Unit)
-  | .pure _ => []
-  | .liftBind q next =>
-    (result_type q ▸ q) :: instructions (next ((result_type q).symm ▸ ()))
-
-private theorem forM_instructions (p : Prog (WordRAM w k) Unit) :
-    (instructions p).forM (fun q => FreeM.lift q) = p := by
-  induction p with
-  | pure a => cases a; rfl
-  | liftBind q next ih =>
-    cases q <;> simp_all only [instructions, List.forM_eq_forM, List.forM_cons]
-    all_goals rw [FreeM.liftBind_eq]; congr 1
+abbrev instructions (p : Prog (WordRAM w k) Unit) : List (WordRAM w k Unit) :=
+  UnitQuery.instructions result_type p
 
 end Internal
 
@@ -350,11 +341,10 @@ def step (q : WordRAM w k α) (next : α → Prog (WordRAM w k) β) (s : RAMStat
   | .cmp op x y => ⟨⟨1, ∅⟩, s.writeFlag op (op.eval (s.Registers x) (s.Registers y)), next ()⟩
   | .clearFlag op => ⟨⟨1, ∅⟩, s.writeFlag op false, next ()⟩
   | .branchCode op yes no =>
-    ⟨0, s, (if s.Flags op then yes else no).forM (fun q => FreeM.lift q) >>= next⟩
+    ⟨0, s, UnitQuery.assemble (if s.Flags op then yes else no) (next ())⟩
   | .whileCode op body =>
-    ⟨0, s, if s.Flags op then do
-      body.forM (fun q => FreeM.lift q)
-      FreeM.lift (.whileCode op body) >>= next
+    ⟨0, s, if s.Flags op then
+      UnitQuery.assemble body (FreeM.lift (.whileCode op body) >>= next)
     else next ()⟩
 
 /-- WordRAM's small-step semantics, using the common fuelled runner. -/
@@ -363,8 +353,8 @@ abbrev interpreter (w k : Nat) :
   step := step
   step_bind := by
     intro α β γ q next cont s
-    cases q <;> simp [step, bind_assoc]
-    split <;> simp
+    cases q <;> simp [UnitQuery.assemble_bind]
+    split <;> simp [UnitQuery.assemble_bind, bind_assoc]
 
 /-- Joint machine-state and resource semantics; memory footprints depend on incoming registers. -/
 abbrev timeAndSpaceCost : ModelStateM (WordRAM w k) (ExecutionM w k) (RAMCost w) :=
@@ -380,15 +370,8 @@ abbrev execute (fuel : Nat) (p : Prog (WordRAM w k) α) (s : RAMState w k) :
     (yes no : Prog (WordRAM w k) Unit) (s : RAMState w k) :
     execute (fuel + 1) (branch op yes no) s =
       if s.Flags op then execute fuel yes s else execute fuel no s := by
-  change FuelExecMonad.execute (interpreter w k).toModel (fuel + 1)
-    (.liftBind (.branchCode op (instructions yes) (instructions no)) pure) s = _
-  rw [FuelExecMonad.execute_liftBind_succ]
-  simp only [step]
-  split
-  all_goals
-    simp only [forM_instructions, bind_pure, zero_add]
-    change (execute fuel _ s).bind some = _
-    simp
+  simp only [branch, FuelExecMonad.execute_lift_succ, step]
+  split <;> simp only [UnitQuery.assemble_instructions, zero_add] <;> exact Option.bind_fun_some _
 
 @[simp, grind =] theorem execute_while_zero (op : CmpOp) (body : Prog (WordRAM w k) Unit)
     (s : RAMState w k) : execute 0 (whileLoop op body) s = none := by
@@ -400,14 +383,10 @@ abbrev execute (fuel : Nat) (p : Prog (WordRAM w k) α) (s : RAMState w k) :
     execute (fuel + 1) (whileLoop op body) s =
       if s.Flags op then execute fuel (do body; whileLoop op body) s
       else some (⟨(), 0⟩, ⟨s, fuel⟩) := by
-  change FuelExecMonad.execute (interpreter w k).toModel (fuel + 1)
-    (.liftBind (.whileCode op (instructions body)) pure) s = _
-  rw [FuelExecMonad.execute_liftBind_succ]
-  simp only [step, forM_instructions]
+  simp only [whileLoop, FuelExecMonad.execute_lift_succ, step, UnitQuery.assemble_instructions_seq]
   split
   · simp only [bind_pure, zero_add]
-    change (execute fuel (do body; whileLoop op body) s).bind some = _
-    simp
+    exact Option.bind_fun_some _
   · simp
 
 @[simp] theorem execute_while_false (fuel : Nat) (op : CmpOp) (body : Prog (WordRAM w k) Unit)
