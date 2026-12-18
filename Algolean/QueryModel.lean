@@ -189,6 +189,11 @@ structure Reduction (Q₁ Q₂ : Type u → Type u) where
 abbrev Prog.reduceProg (P : Prog Q₁ α) (red : Reduction Q₁ Q₂) : Prog Q₂ α :=
   P.liftM red.reduce
 
+/-- `mapQueries` replaces each query by one query of the same result type. It specializes
+`reduceProg` to translations that preserve the structure of the program. -/
+abbrev Prog.mapQueries (p : Prog Q₁ α) (f : ∀ {ι}, Q₁ ι → Q₂ ι) : Prog Q₂ α :=
+  p.reduceProg ⟨fun q => FreeM.lift (f q)⟩
+
 /-- Interpreting a reduced program is the same as interpreting each source query through its
 reduction. -/
 theorem Prog.reduceProg_liftM {m : Type u → Type w} [Monad m] [LawfulMonad m]

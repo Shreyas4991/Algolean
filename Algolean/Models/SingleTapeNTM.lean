@@ -82,7 +82,7 @@ def ofQuery : TMQuery tm α → NTMQuery tm α
 
 /-- Lift a deterministic program without changing its instructions or their costs. -/
 def ofDeterministic (program : Prog (TMQuery tm) α) : Prog (NTMQuery tm) α :=
-  program.liftM (fun query => FreeM.lift (ofQuery query))
+  program.mapQueries ofQuery
 
 /-- Lifted deterministic programs still sequence through the existing free-monad operation. -/
 @[simp] theorem ofDeterministic_bind (program : Prog (TMQuery tm) α)
@@ -253,29 +253,10 @@ theorem execute_ofDeterministic (choices : ℕ → Bool) (fuel : ℕ)
     (program : Prog (TMQuery tm) α) (s : TMState tm) (index : ℕ) :
     execute choices fuel (ofDeterministic program) ⟨s, index⟩ =
       (TMQuery.execute fuel program s).map (fun (result, final) =>
-        (result, ⟨⟨final.machine, index⟩, final.fuel⟩)) := by
-  induction fuel generalizing program s with
-  | zero =>
-    cases program with
-    | pure a => rfl
-    | liftBind query next =>
-      simp only [ofDeterministic_liftBind, execute, FuelExecMonad.execute_zero_liftBind,
-        TMQuery.execute, Option.map_none]
-  | succ fuel ih =>
-    cases program with
-    | pure a => rfl
-    | liftBind query next =>
-      simp only [ofDeterministic_liftBind, execute, FuelExecMonad.execute_liftBind_succ,
-        interpreter, step_ofDeterministic]
-      have hrun := ih (TMQuery.step query next s).program (TMQuery.step query next s).machine
-      dsimp only [execute, model, interpreter] at hrun
-      rw [hrun]
-      change ((TMQuery.execute fuel (TMQuery.step query next s).program
-        (TMQuery.step query next s).machine).map _).bind _ =
-        ((TMQuery.execute fuel (TMQuery.step query next s).program
-          (TMQuery.step query next s).machine).bind _).map _
-      cases TMQuery.execute fuel (TMQuery.step query next s).program
-        (TMQuery.step query next s).machine <;> rfl
+        (result, ⟨⟨final.machine, index⟩, final.fuel⟩)) :=
+  FuelExecMonad.execute_mapQueries ofQuery
+    (fun t => NTMState.mk t index)
+    (fun q next t => step_ofDeterministic choices q next ⟨t, index⟩) fuel program s
 
 /-- A lifted deterministic program has exactly the original completed runs. -/
 theorem completes_ofDeterministic_iff (choices : ℕ → Bool) (program : Prog (TMQuery tm) Unit)
