@@ -332,7 +332,8 @@ theorem execute_ofDeterministic (fuel : Nat) (program : Prog (WordRAM w k) α)
 
 /-- A successful `NWordRAM` run of the translated program corresponds exactly to a successful
 `WordRAM` run with the same result, cost, final RAM state, and unused fuel. The final choice
-index must equal the starting index. -/
+index must equal the starting index.
+This lemma uses `simp↓` so we rewrite before simplifying `ofDeterministic program`. -/
 @[simp↓]
 theorem execute_ofDeterministic_eq_some_iff (fuel : Nat)
     (program : Prog (WordRAM w k) α) (s : NRAMState w k) (result : AddWriter (RAMCost w) α)
@@ -347,9 +348,7 @@ theorem execute_ofDeterministic_eq_some_iff (fuel : Nat)
 /-- The translated program finishes with cost `cost` in state `final` exactly when the
 original finishes with that cost in RAM state `final.machine` and `final.choiceIndex`
 equals the starting index.
-Concretely this means, we can reuse existing `WordRAM` Progs in `NWordRAM`
-Progs and expect to reuse the intermediate lemmas from WordRAM in NWordRAM.
--/
+This lemma uses `simp↓` so we rewrite before simplifying `ofDeterministic program`. -/
 @[simp↓]
 theorem completes_ofDeterministic_iff (program : Prog (WordRAM w k) Unit)
     (s : NRAMState w k) (cost : RAMCost w) (final : NRAMState w k) :
