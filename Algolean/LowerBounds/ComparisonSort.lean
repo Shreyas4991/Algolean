@@ -197,7 +197,7 @@ lemma traceSort_prefix_eq
 
 /-- Pad a transcript with `false` bits up to a fixed length `t`. -/
 def padTrace (t : ℕ) (tr : List Bool) : Fin t → Bool :=
-  fun i => (tr[i.1]?).getD false
+  fun i => (tr[i.val]?).getD false
 
 lemma isPrefix_of_padTrace_eq
     {t : ℕ} {s₁ s₂ : List Bool}

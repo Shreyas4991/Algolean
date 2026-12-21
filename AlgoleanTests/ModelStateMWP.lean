@@ -63,7 +63,8 @@ example (n : Nat) :
     ⦃ fun s => s = n ⦄ tickThenRead
       ⦃ fun value s => value = n + 1 ∧ s = n + 1 ⦄ := by
   vcgen [tickThenRead, tick, read, counterModel, ModelStateM.handler]
-  subst_vars
+  simp only [HasHandler.handler, ModelStateM.handler, LHandler.ofInterp_apply,
+    WP.trans_apply_eq, StateT.wp_apply_eq, Id.wp_apply_eq, read, wp_lift, binderNameHint]
   exact ⟨rfl, rfl⟩
 
 end Evaluation
@@ -82,10 +83,8 @@ example (n c : Nat) :
     ⦃ fun cost s => cost = c ∧ s = n ⦄ tickThenRead
       ⦃ fun value cost s => value = n + 1 ∧ s = n + 1 ∧ cost = c + 2 ⦄ := by
   vcgen [tickThenRead, tick, read]
-  rename_i initial state h
-  rcases h with ⟨hcost, hstate⟩
-  subst initial
-  subst state
+  simp only [HasHandler.handler, ModelStateM.costHandler_apply_state,
+    read, wp_lift, binderNameHint]
   change n + 1 = n + 1 ∧ n + 1 = n + 1 ∧ c + 1 + 1 = c + 2
   exact ⟨rfl, rfl, by omega⟩
 
@@ -106,10 +105,8 @@ example (n c : Nat) :
     ⦃ fun cost s => cost = c ∧ s = n ⦄ tickThenRead
       ⦃ fun value cost s => value = n + 1 ∧ s = n + 1 ∧ cost = c + n + 2 ⦄ := by
   vcgen [tickThenRead, tick, read]
-  rename_i initial state h
-  rcases h with ⟨hcost, hstate⟩
-  subst initial
-  subst state
+  simp only [HasHandler.handler, ModelStateM.costHandler_apply_state,
+    read, wp_lift, binderNameHint]
   change n + 1 = n + 1 ∧ n + 1 = n + 1 ∧ c + (n + 1) + 1 = c + n + 2
   exact ⟨rfl, rfl, by omega⟩
 

@@ -312,7 +312,8 @@ def costHandler [Functor m] [Add Cost] [∀ α, WP (m α) α Pred EPred] (M : Mo
     (post : α → Cost → σ → Prop) (epost : EStack⟨⟩) (initial : Cost) (s : σ) :
     (M.costHandler q).apply post epost initial s =
       post ((M.runQuery q).run s).fst.ret
-        (initial + ((M.runQuery q).run s).fst.tell) ((M.runQuery q).run s).snd := rfl
+        (initial + ((M.runQuery q).run s).fst.tell) ((M.runQuery q).run s).snd :=
+  AddWriterT.wp_apply_state (M.runQuery q) post epost initial s
 
 /-- Register joint execution for cost-aware `vcgen` reasoning. -/
 @[reducible] def hasCostHandler [Functor m] [Add Cost] [∀ α, WP (m α) α Pred EPred]

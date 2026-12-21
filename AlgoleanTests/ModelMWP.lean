@@ -64,7 +64,8 @@ example (n : Nat) :
     ⦃ fun s => s = n ⦄ tickThenRead
       ⦃ fun value s => value = n + 1 ∧ s = n + 1 ⦄ := by
   vcgen [tickThenRead, tick, read, counterModel, ModelM.handler]
-  subst_vars
+  simp only [HasHandler.handler, ModelM.handler, LHandler.ofInterp_apply,
+    WP.trans_apply_eq, StateT.wp_apply_eq, Id.wp_apply_eq, read, wp_lift, binderNameHint]
   exact ⟨rfl, rfl⟩
 
 end AlgoleanTests.ModelMWP

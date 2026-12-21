@@ -88,7 +88,7 @@ theorem updateForSymbol_correct (table : ScanTable tm)
   vcgen [updateForSymbol, Spec.select_spec table.symbols (fun symbol => .tapeIs (some symbol))
     (fun symbol => do [TMQuery tm] state ←ₜ table.next label symbol)
     symbol (table.mem_symbols symbol)]
-  all_goals simp_all [eq_comm]
+  simp_all [eq_comm]
 
 /-- Reading a fixed symbol changes the control label and preserves the tape and head. -/
 @[spec] theorem updateForSymbol_spec (table : ScanTable tm) (label : tm.State)

@@ -79,6 +79,8 @@ example {α : Type} (dist : PMF α) :
     ⦃ True ⦄ draw dist ⦃ fun a => a ∈ dist.support ⦄ := by
   let _inst := (free (Cost := ℕ)).hasHandler
   vcgen [draw]
+  change wp dist (fun a => a ∈ dist.support) ()
+  rw [wp_pmf]
   exact fun a ha => ha
 
 end AlgoleanTests.RandomSampleExamples

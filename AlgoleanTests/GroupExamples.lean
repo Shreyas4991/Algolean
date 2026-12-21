@@ -130,9 +130,8 @@ theorem repeatedDouble_spec (x : G) (k : ℕ) :
   vcgen [repeatedDouble] invariants
     · fun xs _ acc => acc = (2 ^ xs.length : ℕ) • x
   case vc1 => simp
-  case vc2 => subst_vars; simp
+  case vc2 => simp [acc]
   case vc3 =>
-    subst_vars
     simp only [List.length_append, List.length_cons, List.length_nil, pow_succ]
     module
 

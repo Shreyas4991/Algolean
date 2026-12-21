@@ -51,7 +51,7 @@ theorem state_loop_correct (s : TMState control) (hstate : s.config.state = some
       current.headPos = s.headPos ∧
       (current.config.state = some false ∨ current.config.state = some true)
   all_goals simp_all [TMCondition.eval]
-  all_goals grind
+  grind
 
 /-- The loop rule proves the exact tape, head position, and time of a scan over any word. -/
 theorem scan_correct (left right : List Γ) (s : TMState tm)
@@ -66,10 +66,8 @@ theorem scan_correct (left right : List Γ) (s : TMState tm)
       current.config = ⟨s.config.state, cursor (crossed.reverse ++ left) remaining⟩ ∧
       current.headPos = s.headPos + crossed.length ∧ cost.steps = crossed.length
   case vc1 =>
-    rename_i cost current h
-    rcases h with ⟨rfl, rfl⟩
     refine ⟨[], right, by simp, ?_, by simp, by simp⟩
-    cases hcfg : current.config
+    cases hcfg : s.config
     simp_all
   case vc2 | vc3 | vc4 =>
     simp only [TMCondition.eval] at *
@@ -113,5 +111,6 @@ theorem move_tracks_space (s : TMState tm) :
   apply Spec.completes
   vcgen
   all_goals simp_all [TMState.moveCost]
+  rfl
 
 end AlgoleanTests.SingleTapeTMVerification

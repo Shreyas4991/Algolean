@@ -85,8 +85,7 @@ semantics supplies their register, flag, and memory updates by simplification. -
   cases fuel with
   | zero => contradiction
   | succ fuel =>
-    change (HasHandler.handler q).apply post epost initial ⟨ram, fuel + 1⟩
-    rw [costHandler_apply]
+    rw [wp_lift, costHandler_apply]
     have hstep : WordRAM.execute (fuel + 1) (FreeM.lift q) ram = _ :=
       FuelExecMonad.execute_lift_succ (I := interpreter w k) fuel q ram
     rw [hstep]
@@ -110,9 +109,7 @@ semantics supplies their register, flag, and memory updates by simplification. -
     have hw := timeAndSpaceCost.wp_le_wp_runStateM
       (if ram.Flags op then yes else no) post epost initial ⟨ram, fuel⟩ hp'
     rw [AddWriterT.wp_apply_state_option] at hw
-    change (HasHandler.handler (WordRAM.branchCode op (Internal.instructions yes)
-      (Internal.instructions no))).apply post epost initial ⟨ram, fuel + 1⟩
-    rw [costHandler_apply]
+    rw [branch, wp_lift, costHandler_apply]
     rw [← branch, execute_branch_succ,
       ← apply_ite (fun p => WordRAM.execute fuel p ram)]
     cases hr : WordRAM.execute fuel (if ram.Flags op then yes else no) ram
@@ -161,9 +158,7 @@ fuel measure; no additional machine instructions or cost are introduced. -/
             by simpa using exit initial ⟨ram, fuel + 1⟩ hinv hexit⟩
   apply Triple.intro
   intro initial s hinv
-  change (HasHandler.handler (WordRAM.whileCode op (Internal.instructions body))).apply
-    post (fun _ => False) initial s
-  rw [costHandler_apply, ← whileLoop]
+  rw [whileLoop, wp_lift, costHandler_apply, ← whileLoop]
   obtain ⟨cost, final, hr, hpost⟩ := run s.fuel initial s.machine hinv
   simpa only [hr] using hpost
 

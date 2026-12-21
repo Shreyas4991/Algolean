@@ -294,9 +294,8 @@ theorem shiftBitLeft_correct (left : StackTape Bool) (bit : Bool) (bits : List B
       (s.headPos + 1) 3 := by
   apply Spec.runs
   vcgen [shiftBitLeft_spec left bit bits tail s.config.state s.headPos 0]
-  all_goals
-    cases hcfg : s.config
-    simp_all
+  cases hcfg : s.config
+  simp_all
 
 /--
 `shiftLeft tm` is a Turing machine program that starts on the first bit of a contiguous block with a

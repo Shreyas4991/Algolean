@@ -305,7 +305,13 @@ theorem Model.wp_eq_wp_interp (M : Model Q Cost) (P : Prog Q α) :
     wpH M.handler P = WP.trans (P.liftM (fun {_} q => (M.evalQuery q : Id _))) := by
   induction P using FreeM.induction with
   | pure a => rfl
-  | lift_bind op k ih => exact ih (M.evalQuery op)
+  | lift_bind op k ih =>
+    rw [bind_eq_bind, wpH_liftBind]
+    apply PredTrans.ext
+    intro post E
+    rw [PredTrans.apply_Bind_bind, handler, LHandler.ofInterp_apply, WP.trans_apply_eq,
+      Id.wp_apply_eq]
+    exact congrArg (fun t => PredTrans.apply t post E) (ih (M.evalQuery op))
 
 
 theorem FreeM.liftM_bind_id {F : Type u → Type v} {α β : Type u}
@@ -325,12 +331,16 @@ that the model returns. Tagged `@[spec]` so `vcgen` discharges every lifted quer
 theorem Spec.query [HasModel Q Cost] (q : Q ι) {Q' : ι → Prop} :
     Triple (FreeM.lift q : Prog Q ι)
       (Q' ((HasModel.model : Model Q Cost).evalQuery q)) Q' () :=
-  ⟨fun h => h⟩
+  ⟨by
+    rw [wp_lift]
+    change _ ⊑ wp ((HasModel.model : Model Q Cost).evalQuery q : Id ι) Q' ()
+    rw [Id.wp_apply_eq]
+    exact id⟩
 
 theorem Spec.pure_FreeM {F : Type u → Type v} {α : Type u} [HasHandler F Prop EStack⟨⟩]
     (a : α) {Q' : α → Prop} :
     Triple (FreeM.pure a : FreeM F α) (Q' a) Q' () :=
-  ⟨fun h => h⟩
+  ⟨by rw [FreeM.pure_eq_pure, wp_pure]; exact id⟩
 
 /-- Adequacy bridge: a Hoare triple over `Prop` with trivial precondition yields a fact about the
 value the program `eval`uates to under the registered model. This turns a `vcgen` proof about a
@@ -340,7 +350,8 @@ theorem eval_of_triple [HasModel Q Cost] {prog : Prog Q α} {φ : α → Prop}
     φ (prog.eval (HasModel.model : Model Q Cost)) := by
   have hwp := h.le_wp trivial
   change (wpH (HasModel.model (Cost := Cost)).handler prog).apply φ () at hwp
-  rw [(HasModel.model (Cost := Cost)).wp_eq_wp_interp prog] at hwp
+  rw [(HasModel.model (Cost := Cost)).wp_eq_wp_interp prog,
+    WP.trans_apply_eq, Id.wp_apply_eq] at hwp
   exact hwp
 
 end WeakestPrecondition

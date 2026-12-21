@@ -6,6 +6,7 @@ Authors: Shreyas Srinivas
 
 module
 
+import Mathlib.Data.List.Flatten
 public import Algolean.Complexity.Reductions.NPtoSAT.Computation.ChoiceLayout
 public import Algolean.Algorithms.SingleTapeTuringMachines.MetaTMs.FollowingSelections
 public import Algolean.Algorithms.SingleTapeTuringMachines.MetaTMs.CellMarking

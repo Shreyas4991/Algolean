@@ -57,7 +57,7 @@ instance : Zero FanInTwoCircuitCosts where
   zero := ⟨0,0,0⟩
 
 instance : Add FanInTwoCircuitCosts where
-  add x y := ⟨x.1 + y.1, x.2 + y.2, x.3 + y.3⟩
+  add x y := ⟨x.depth + y.depth, x.circuitSize + y.circuitSize, x.formulaSize + y.formulaSize⟩
 
 instance : AddZero FanInTwoCircuitCosts where
 
