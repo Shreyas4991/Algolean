@@ -155,9 +155,8 @@ theorem setLeftCell_correct (old value : Option Symbol) (left : StackTape Symbol
       s.headPos 2 := by
   apply Spec.runs
   vcgen [setLeftCell_spec old value left word tail s.config.state s.headPos 0]
-  all_goals
-    cases hcfg : s.config
-    simp_all
+  cases hcfg : s.config
+  simp_all
 
 /--
 This appends the fixed word to the region under the head and returns to its first cell. It uses

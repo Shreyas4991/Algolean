@@ -364,8 +364,9 @@ private theorem initialized (input : Search.Input (Word w)) (memory : Memory w) 
   vcgen [hs]
   all_goals first
   | grind [SearchPre]
-  | rename_i cost current hp
-    rcases hp with ⟨rfl, hc, heq, hult, hm, hf⟩
+  | rename_i current hp
+    rcases hp with ⟨hc, heq, hult, hm, hf⟩
+    rw [zero_add]
     exact initialized input s.Memory spare current hc heq hult hm hf
 
 end Algolean.Algorithms.WordRAM.LinearSearch

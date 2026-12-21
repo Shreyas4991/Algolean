@@ -116,19 +116,23 @@ deterministic `Model` does.
 
 /-- Support-based weakest-precondition interpretation of a `PMF`. -/
 instance instWPPMF : WP (PMF α) α Prop EStack⟨⟩ where
-  trans x := ⟨fun Q _ => ∀ a ∈ x.support, Q a⟩
-  trans_monotone x := by
-    intro Q Q' E E' _ hQ h a ha
-    exact hQ a (h a ha)
+  trans x := PredTrans.mk (fun Q _ => ∀ a ∈ x.support, Q a)
+    (fun hQ _ h a ha => hQ a (h a ha))
+
+@[simp] theorem wp_pmf (x : PMF α) (Q : α → Prop) (E : EStack⟨⟩) :
+    wp x Q E = (∀ a ∈ x.support, Q a) := by
+  simp only [wp, WP.trans, PredTrans.apply_mk]
 
 /-- The support interpretation respects pure and bind, so `vcgen` reasoning applies. -/
 instance instWPMonadPMF : WPMonad PMF Prop EStack⟨⟩ where
   toWP _ := inferInstance
   pure_le_wp_pure a Q E := by
+    rw [wp_pmf]
     change Q a → ∀ b ∈ (PMF.pure a).support, Q b
     simp only [PMF.mem_support_pure_iff, forall_eq]
     exact id
   bind_le_wp_bind x f Q E := by
+    simp only [wp_pmf]
     change (∀ a ∈ x.support, ∀ b ∈ (f a).support, Q b) →
       ∀ b ∈ (x.bind f).support, Q b
     simp only [PMF.mem_support_bind_iff]

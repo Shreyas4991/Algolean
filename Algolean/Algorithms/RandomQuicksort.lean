@@ -215,7 +215,7 @@ theorem query_cmpLE_spec (y p : α) :
       ⦃ fun b => b = le y p ⦄ := by
   let _ := (randomQuicksortModel le UniformSample.pmfModel).hasHandler
   vcgen [queryCmpLE]
-  change ∀ b ∈ (PMF.pure (le y p)).support, b = le y p
+  change wp (PMF.pure (le y p)) (fun b => b = le y p) ()
   simp
 
 set_option experimental.vcgen true in
@@ -296,20 +296,19 @@ theorem randomQuicksort_spec_of_queries
     ⦃ True ⦄ randomQuicksort l
       ⦃ fun out => out.Perm l ∧ out.Pairwise (fun a b => le a b = true) ⦄ := by
   fun_induction randomQuicksort l
-  next => exact ⟨fun _ => ⟨.refl _, .nil⟩⟩
+  next => exact ⟨by rw [FreeM.wp_pure]; exact fun _ => ⟨.refl _, .nil⟩⟩
   next x xs ih_lt ih_rt =>
     have hflags := mapM_cmpLE_spec le hcmp
     -- Specialize the induction hypotheses after the pivot and flags are in scope.
     vcgen [hdraw, hflags] until randomQuicksort _
-    rename_i hflags_eq
+    let answers := rest.map (fun y => le y pivot)
     have hlt : ⦃ True ⦄ randomQuicksort lt
-        ⦃ fun out => out.Perm lt ∧ out.Pairwise (fun a b => le a b = true) ⦄ := ih_lt r flags
+        ⦃ fun out => out.Perm lt ∧ out.Pairwise (fun a b => le a b = true) ⦄ := ih_lt r answers
     have hrt : ⦃ True ⦄ randomQuicksort rt
-        ⦃ fun out => out.Perm rt ∧ out.Pairwise (fun a b => le a b = true) ⦄ := ih_rt r flags
+        ⦃ fun out => out.Perm rt ∧ out.Pairwise (fun a b => le a b = true) ⦄ := ih_rt r answers
     vcgen [hlt, hrt]
     all_goals
       rename_i hsl hsr
-      subst hflags_eq
       dsimp +zetaDelta only at hsl hsr
       simp only [keepFlagged_map, List.map_map, Function.comp_def] at hsl hsr
       have hc := quicksort_combine le ((x :: xs).get r) ((x :: xs).eraseIdx ↑r) sortedlt sortedrt
@@ -331,7 +330,7 @@ theorem randomQuicksort_spec [Std.Total (fun a b => le a b = true)]
     (query_cmpLE_spec le)
   intro n
   vcgen [drawPivot]
-  change ∀ r ∈ ((UniformSample.pmfModel (Cost := ℕ)).evalQuery (.fin n)).support, True
+  change wp ((UniformSample.pmfModel (Cost := ℕ)).evalQuery (.fin n)) (fun _ => True) ()
   simp
 
 end Correctness

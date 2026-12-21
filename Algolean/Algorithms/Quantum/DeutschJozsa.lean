@@ -127,7 +127,7 @@ theorem deutschJozsaPrepare_spec (n : ℕ) (f : (Fin n → Fin 2) → Bool) :
   let _ := (quantumModel n f).hasHandler
   vcgen [deutschJozsaPrepare]
   simp only [evolveState_eq]
-  exact deutschJozsaPrepare_wp_result n f _ ‹_›
+  exact deutschJozsaPrepare_wp_result n f _ rfl
 
 /-- The answer distribution is the measurement distribution of `deutschJozsaKet n f`, mapped
 through the test `x = 0`. -/
@@ -298,9 +298,9 @@ theorem deutschJozsa_spec (n : ℕ) (f : (Fin n → Fin 2) → Bool)
   let _ := (quantumModel n f).hasHandler
   simp only [deutschJozsa, map_eq_pure_bind]
   vcgen [deutschJozsaPrepare]
-  rename_i _ ρ hρ hx
+  rename_i hx
   simp only [evolveState_eq, unitaryOf] at hx
-  rw [deutschJozsaPrepare_wp_result n f ρ hρ] at hx
+  rw [deutschJozsaPrepare_wp_result n f _ rfl] at hx
   exact decide_eq_of_mem_support_deutschJozsaKet hf hx
 
 /-! ### Query cost -/

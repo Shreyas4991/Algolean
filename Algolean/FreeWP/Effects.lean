@@ -46,20 +46,32 @@ theorem StateF.wp_FreeState_eq_wp_toStateM {σ α : Type u} (comp : FreeState σ
     wp comp = wp (FreeState.toStateM comp) := by
   funext Q E s
   induction comp using FreeM.induction generalizing s with
-  | pure a => rfl
-  | lift_bind op k ih => cases op <;> exact ih _ _
+  | pure a => rw [wp_pure, StateT.wp_apply_eq, Id.wp_apply_eq]; rfl
+  | lift_bind op k ih =>
+    rw [bind_eq_bind, wp_bind, wp_lift]
+    change wp (FreeState.stateInterp op) _ E s = _
+    simp only [StateT.wp_apply_eq, Id.wp_apply_eq] at ih ⊢
+    cases op <;> exact ih _ _
 
 /-- Hoare spec for `get` on `FreeState`. -/
 @[spec]
 theorem Spec.get_FreeState {σ : Type u} {Q : σ → σ → Prop} :
     Triple (MonadStateOf.get : FreeState σ σ) (fun s => Q s s) Q () :=
-  ⟨fun _ h => h⟩
+  ⟨by
+    rw [StateF.wp_FreeState_eq_wp_toStateM]
+    intro r h
+    rw [StateT.wp_apply_eq, Id.wp_apply_eq]
+    exact h⟩
 
 /-- Hoare spec for `set` on `FreeState`. -/
 @[spec]
 theorem Spec.set_FreeState {σ : Type u} (s : σ) {Q : PUnit → σ → Prop} :
     Triple (MonadStateOf.set s : FreeState σ PUnit) (fun _ => Q ⟨⟩ s) Q () :=
-  ⟨fun _ h => h⟩
+  ⟨by
+    rw [StateF.wp_FreeState_eq_wp_toStateM]
+    intro r h
+    rw [StateT.wp_apply_eq, Id.wp_apply_eq]
+    exact h⟩
 
 /-! ### Reader -/
 
@@ -76,14 +88,22 @@ theorem ReaderF.wp_FreeReader_eq_wp_toReaderM {σ α : Type u} (comp : FreeReade
     wp comp = wp (FreeReader.toReaderM comp) := by
   funext Q E s
   induction comp using FreeM.induction with
-  | pure a => rfl
-  | lift_bind op k ih => cases op; exact ih s
+  | pure a => rw [wp_pure, ReaderT.wp_apply_eq, Id.wp_apply_eq]; rfl
+  | lift_bind op k ih =>
+    rw [bind_eq_bind, wp_bind, wp_lift]
+    change wp (FreeReader.readInterp op) _ E s = _
+    simp only [ReaderT.wp_apply_eq, Id.wp_apply_eq] at ih ⊢
+    cases op; exact ih s
 
 /-- Hoare spec for `read` on `FreeReader`. -/
 @[spec]
 theorem Spec.read_FreeReader {ρ : Type u} {Q : ρ → ρ → Prop} :
     Triple (MonadReaderOf.read : FreeReader ρ ρ) (fun r => Q r r) Q () :=
-  ⟨fun _ h => h⟩
+  ⟨by
+    rw [ReaderF.wp_FreeReader_eq_wp_toReaderM]
+    intro r h
+    rw [ReaderT.wp_apply_eq, Id.wp_apply_eq]
+    exact h⟩
 
 end FreeM
 

@@ -34,8 +34,12 @@ structure LHandler (F : Type u → Type v) (Pred : Type w) (EPred : Type z)
     [Assertion Pred] [Assertion EPred] where
   /-- Interpret a primitive operation. -/
   trans {ι : Type u} : F ι → PredTrans Pred EPred ι
-  /-- Weaker postconditions yield weaker preconditions. -/
-  monotone {ι : Type u} (op : F ι) : (trans op).Monotone
+
+/-- Weaker postconditions yield weaker preconditions. -/
+theorem LHandler.monotone (H : LHandler F Pred EPred) {ι : Type u} (op : F ι)
+    (Q Q' : ι → Pred) (E E' : EPred) (hE : E ⊑ E') (hQ : Q ⊑ Q') :
+    (H.trans op).apply Q E ⊑ (H.trans op).apply Q' E' :=
+  (H.trans op).apply_mono hQ hE
 
 instance : CoeFun (LHandler F Pred EPred) (fun _ => {ι : Type u} → F ι → PredTrans Pred EPred ι) :=
   ⟨LHandler.trans⟩
@@ -51,14 +55,13 @@ namespace OperationSpec
 
 /-- Require the operation to be enabled and every permitted result to satisfy the continuation. -/
 def toHandler (S : OperationSpec F) : LHandler F Prop EStack⟨⟩ where
-  trans op := ⟨fun Q _ => S.pre op ∧ ∀ out, S.post op out → Q out⟩
-  monotone op := by
-    intro Q Q' E E' _ hQ
-    exact fun ⟨hp, h⟩ => ⟨hp, fun a ha => hQ a (h a ha)⟩
+  trans op := PredTrans.mk (fun Q _ => S.pre op ∧ ∀ out, S.post op out → Q out)
+    (fun hQ _ ⟨hp, h⟩ => ⟨hp, fun a ha => hQ a (h a ha)⟩)
 
 @[simp] theorem apply_toHandler (S : OperationSpec F) {ι : Type u} (op : F ι)
     (Q : ι → Prop) (E : EStack⟨⟩) :
-    (S.toHandler op).apply Q E = (S.pre op ∧ ∀ out, S.post op out → Q out) := rfl
+    (S.toHandler op).apply Q E = (S.pre op ∧ ∀ out, S.post op out → Q out) := by
+  simp only [toHandler, PredTrans.apply_mk]
 
 end OperationSpec
 
@@ -68,9 +71,6 @@ namespace LHandler
 def sum (H₁ : LHandler F Pred EPred) (H₂ : LHandler G Pred EPred) :
     LHandler (fun α => F α ⊕ G α) Pred EPred where
   trans op := Sum.elim H₁.trans H₂.trans op
-  monotone op := by cases op with
-    | inl op => exact H₁.monotone op
-    | inr op => exact H₂.monotone op
 
 @[simp] theorem sum_inl (H₁ : LHandler F Pred EPred) (H₂ : LHandler G Pred EPred)
     {ι : Type u} (x : F ι) :
@@ -84,7 +84,6 @@ def sum (H₁ : LHandler F Pred EPred) (H₂ : LHandler G Pred EPred) :
 def ofInterp {m : Type u → Type r} [∀ ι, WP (m ι) ι Pred EPred]
     (interp : ∀ ι : Type u, F ι → m ι) : LHandler F Pred EPred where
   trans op := WP.trans (interp _ op)
-  monotone op := WP.trans_monotone (interp _ op)
 
 @[simp] theorem ofInterp_apply {m : Type u → Type r} [∀ ι, WP (m ι) ι Pred EPred]
     (interp : ∀ ι : Type u, F ι → m ι) {ι : Type u} (op : F ι) :
@@ -110,12 +109,10 @@ theorem wpH_liftBind (H : LHandler F Pred EPred) {ι : Type u}
     wpH H (x >>= f) = wpH H x >>= fun a => wpH H (f a) := liftM_bind H.trans x f
 
 /-- The free extension of monotone primitive transformers is monotone. -/
-theorem wpH_monotone (H : LHandler F Pred EPred) (x : FreeM F α) : (wpH H x).Monotone := by
-  induction x with
-  | pure a => exact fun _ _ _ _ _ hQ => hQ a
-  | lift_bind op k ih =>
-    intro Q Q' E E' hE hQ
-    exact H.monotone op _ _ _ _ hE (fun a => ih a _ _ _ _ hE hQ)
+theorem wpH_monotone (H : LHandler F Pred EPred) (x : FreeM F α)
+    (Q Q' : α → Pred) (E E' : EPred) (hE : E ⊑ E') (hQ : Q ⊑ Q') :
+    (wpH H x).apply Q E ⊑ (wpH H x).apply Q' E' :=
+  (wpH H x).apply_mono hQ hE
 
 /-- Interpreting the syntax through logical handlers is sound for any `Std.WP.WPMonad`.
 The new API assumes only refinement for pure and bind, so generic adequacy is an entailment. -/
@@ -125,8 +122,12 @@ theorem wpH_ofInterp_le_wp_liftM
     (wpH (LHandler.ofInterp interp) x).apply Q E ⊑
       wp (x.liftM (fun {_} => interp _)) Q E := by
   induction x with
-  | pure a => exact WPMonad.pure_le_wp_pure a Q E
+  | pure a =>
+    rw [wpH_pure, PredTrans.apply_Pure_pure]
+    exact WPMonad.pure_le_wp_pure (m := m) a Q E
   | lift_bind op k ih =>
+    change (wpH (LHandler.ofInterp interp) (lift op >>= k)).apply Q E ⊑ _
+    rw [wpH_liftBind, PredTrans.apply_Bind_bind]
     exact PartialOrder.rel_trans
       (WP.wp_monotone_post (x := interp _ op) (fun a => ih a))
       (WPMonad.bind_le_wp_bind (interp _ op) _ Q E)
@@ -139,26 +140,28 @@ class HasHandler (F : Type u → Type v) (Pred : outParam (Type w)) (EPred : out
 
 instance instWPFreeM [HasHandler F Pred EPred] : WP (FreeM F α) α Pred EPred where
   trans := wpH HasHandler.handler
-  trans_monotone := wpH_monotone _
 
 instance instWPMonadFreeM [HasHandler F Pred EPred] : WPMonad (FreeM F) Pred EPred where
   toWP _ := inferInstance
-  pure_le_wp_pure _ _ _ := PartialOrder.rel_refl
+  pure_le_wp_pure a Q E := by
+    change Q a ⊑ (wpH HasHandler.handler (pure a : FreeM F _)).apply Q E
+    rw [wpH_pure, PredTrans.apply_Pure_pure]
   bind_le_wp_bind x f Q E := by
     change (wpH _ x).apply _ E ⊑ (wpH _ (x >>= f)).apply Q E
-    rw [wpH_bind]
+    rw [wpH_bind, PredTrans.apply_Bind_bind]
     exact PartialOrder.rel_refl
 
 /-- A program that immediately returns a value requires exactly its postcondition at that value. -/
 @[simp] theorem wp_pure [HasHandler F Pred EPred] (a : α) (Q : α → Pred) (E : EPred) :
-    wp (pure a : FreeM F α) Q E = Q a := rfl
+    wp (pure a : FreeM F α) Q E = Q a :=
+  PredTrans.apply_Pure_pure a Q E
 
 /-- Sequencing composes the weakest preconditions selected by the logical handler. -/
 @[simp] theorem wp_bind [HasHandler F Pred EPred]
     (x : FreeM F α) (f : α → FreeM F β) (Q : β → Pred) (E : EPred) :
     wp (x >>= f) Q E = wp x (fun a => wp (f a) Q E) E := by
   change (wpH HasHandler.handler (x >>= f)).apply Q E = _
-  rw [wpH_bind]
+  rw [wpH_bind, PredTrans.apply_Bind_bind]
   rfl
 
 /-- The WP of a primitive query is the transformer selected by its logical handler. -/

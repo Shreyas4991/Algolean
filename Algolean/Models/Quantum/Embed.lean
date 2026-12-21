@@ -58,7 +58,7 @@ def unitaryReindex {d d₂ : Type*} [Fintype d] [Fintype d₂]
     [DecidableEq d] [DecidableEq d₂] (e : d ≃ d₂) (U : 𝐔[d]) : 𝐔[d₂] :=
   ⟨U.val.submatrix e.symm e.symm, by
     rw [Matrix.mem_unitaryGroup_iff]
-    have hU : U.val * star U.val = 1 := Matrix.mem_unitaryGroup_iff.mp U.2
+    have hU : U.val * star U.val = 1 := Matrix.mem_unitaryGroup_iff.mp U.property
     have hstar :
         star (U.val.submatrix e.symm e.symm) = (star U.val).submatrix e.symm e.symm :=
       (Matrix.conjTranspose_submatrix _ _ _).symm

@@ -200,10 +200,14 @@ theorem bubblePass_spec (le : α → α → Bool) [Std.Total (fun a b : α => le
     have hcmp := ‹(!le _ _) = true›
     simp only [Vec.hasModel_model, Bool.not_eq_true',
       List.length_append, List.length_cons, List.length_nil, ← hc] at hmax hcmp hcb ⊢
-    exact ⟨maxAt_swap le Std.Total.total _ _ (by grind) hmax hcmp,
-      sortedFrom_swap le _ _ _ (by grind) (by grind) hsort,
-      (set_set_toList_perm _ _ _ (by grind) (by grind)).trans hperm⟩
+    exact maxAt_swap le Std.Total.total _ _ (by grind) hmax hcmp
   case vc8 =>
+    have hsort := (‹MaxAt le _ _ ∧ SortedFrom le _ _ ∧ List.Perm _ _›).2.1
+    exact sortedFrom_swap le _ _ _ (by grind) (by grind) hsort
+  case vc9 =>
+    have hperm := (‹MaxAt le _ _ ∧ SortedFrom le _ _ ∧ List.Perm _ _›).2.2
+    exact (set_set_toList_perm _ _ _ (by grind) (by grind)).trans hperm
+  case vc10 =>
     obtain ⟨hmax, hsort, hperm⟩ := ‹MaxAt le _ _ ∧ SortedFrom le _ _ ∧ List.Perm _ _›
     have hc := fin_cur_eq ‹List.finRange bound = _ ++ _ :: _›
     have hcb := (‹Fin bound› : Fin bound).isLt
@@ -211,7 +215,9 @@ theorem bubblePass_spec (le : α → α → Bool) [Std.Total (fun a b : α => le
     simp only [Vec.hasModel_model, Bool.not_eq_true,
       Bool.not_eq_false', List.length_append, List.length_cons, List.length_nil, ← hc]
       at hmax hns hcb ⊢
-    exact ⟨maxAt_noswap le Std.Total.total IsTrans.trans _ _ (by lia) hmax hns, hsort, hperm⟩
+    exact maxAt_noswap le Std.Total.total IsTrans.trans _ _ (by lia) hmax hns
+  case vc11 => exact (‹MaxAt le _ _ ∧ SortedFrom le _ _ ∧ List.Perm _ _›).2.1
+  case vc12 => exact (‹MaxAt le _ _ ∧ SortedFrom le _ _ ∧ List.Perm _ _›).2.2
 
 set_option experimental.vcgen true in
 /-- `bubbleSort` is correct: it sorts and permutes its input (for a total, transitive `le`). -/
@@ -220,18 +226,20 @@ theorem bubbleSort_spec (le : α → α → Bool) [Std.Total (fun a b : α => le
     ⦃ True ⦄ bubbleSort le v ⦃ fun w => SortedFrom le w 0 ∧ w.toList.Perm v.toList ⦄ := by
   vcgen [bubbleSort, bubblePass_spec] invariants
     · fun xs _ w => SortedFrom le w (n - xs.length) ∧ w.toList.Perm v.toList
-  case vc6 =>
+  case vc7 =>
     have hsort := (‹SortedFrom le _ _ ∧ List.Perm _ _›).1
     have hcb := (‹Fin n› : Fin n).isLt
     rw [fin_cur_eq ‹List.finRange n = _ ++ _ :: _›] at hcb ⊢
     rwa [sub_one_sub_add _ hcb]
   case vc5 =>
     obtain ⟨hmax, hsort, hperm⟩ := ‹MaxAt le _ _ ∧ SortedFrom le _ _ ∧ List.Perm _ _›
-    have hperm0 := (‹SortedFrom le _ _ ∧ List.Perm _ _›).2
     have key := sortedFrom_of_maxAt le _ _ hmax hsort
     rw [fin_cur_eq ‹List.finRange n = _ ++ _ :: _›] at key
-    exact ⟨by simp only [List.length_append, List.length_cons, List.length_nil]; rwa [sub_succ],
-      hperm.trans hperm0⟩
+    simp only [List.length_append, List.length_cons, List.length_nil]
+    rwa [sub_succ]
+  case vc6 =>
+    have hperm := (‹MaxAt le _ _ ∧ SortedFrom le _ _ ∧ List.Perm _ _›).2.2
+    exact hperm.trans (‹SortedFrom le _ _ ∧ List.Perm _ _›).2
   case vc1 =>
     exact fun p q _ hq => absurd (by simpa using hq) (by have := q.isLt; lia)
   case vc2 =>

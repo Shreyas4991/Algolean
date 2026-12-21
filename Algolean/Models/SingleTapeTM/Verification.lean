@@ -34,12 +34,11 @@ variable {tm : SingleTapeTM Γ} [DecidableEq tm.State]
 
 /-- This hides fuel in the existing state-and-cost handler and requires a successful run. -/
 def handler : LHandler (TMQuery tm) (TMCost → TMState tm → Prop) EStack⟨⟩ where
-  trans q := ⟨fun post _ initial s => ∃ fuel,
+  trans q := PredTrans.mk (fun post _ initial s => ∃ fuel,
     ((TMModel tm).costHandler q).apply
       (fun result total final => final.fuel = 0 ∧ post result total final.machine)
-      (fun _ => False) initial ⟨s, fuel⟩⟩
-  monotone q := by
-    intro Q Q' E E' _ hQ initial s
+      (fun _ => False) initial ⟨s, fuel⟩) <| by
+    intro Q Q' E E' hQ _ initial s
     rintro ⟨fuel, h⟩
     refine ⟨fuel, (TMModel tm).costHandler.monotone q _ _ _ _ (fun _ h => h) ?_ initial ⟨s, fuel⟩ h⟩
     intro result total final hpost
@@ -52,6 +51,7 @@ def handler : LHandler (TMQuery tm) (TMCost → TMState tm → Prop) EStack⟨�
       (∃ cost final, Completes (q.result_type ▸ (FreeM.lift q)) s cost final ∧
         post (q.result_type.symm ▸ ()) (initial + cost) final) := by
   cases q.result_type
+  simp only [handler, PredTrans.apply_mk]
   change (∃ fuel, wp ((TMModel tm).runQuery q)
     (fun result total final => final.fuel = 0 ∧ post result total final.machine)
     (fun _ => False) initial ⟨s, fuel⟩) = _
@@ -90,7 +90,7 @@ private theorem wp_query (q : TMQuery tm Unit)
     wp (FreeM.lift q : Prog (TMQuery tm) Unit) post () initial s =
       (∃ cost final, Completes (FreeM.lift q) s cost final ∧
         post () (initial + cost) final) := by
-  change (handler q).apply post () initial s = _
+  rw [FreeM.wp_lift]
   exact handler_apply q post initial s
 
 private theorem wp_liftBind (q : TMQuery tm Unit) (next : Unit → Prog (TMQuery tm) Unit)
@@ -98,7 +98,7 @@ private theorem wp_liftBind (q : TMQuery tm Unit) (next : Unit → Prog (TMQuery
     wp (FreeM.liftBind q next) post () initial s =
       (∃ cost final, Completes (FreeM.lift q) s cost final ∧
         wp (next ()) post () (initial + cost) final) := by
-  change (handler q).apply (fun a => wp (next a) post ()) () initial s = _
+  rw [FreeM.liftBind_eq, FreeM.bind_eq_bind, FreeM.wp_bind, FreeM.wp_lift]
   exact handler_apply q (fun a => wp (next a) post ()) initial s
 
 /-- The assertions give a completed execution with exactly the recorded cost. -/
@@ -108,7 +108,7 @@ private theorem sound (p : Prog (TMQuery tm) Unit) (post : Unit → TMCost → T
   induction p generalizing initial s with
   | pure a =>
     cases a
-    change post () initial s at h
+    rw [FreeM.pure_eq_pure, FreeM.wp_pure] at h
     exact ⟨0, s, completes_pure s, by simpa using h⟩
   | liftBind q next ih =>
     cases q.result_type
@@ -126,7 +126,7 @@ private theorem complete (p : Prog (TMQuery tm) Unit)
   | pure a =>
     cases a
     obtain ⟨rfl, rfl⟩ := hc.unique (completes_pure s)
-    change post () initial final
+    rw [FreeM.pure_eq_pure, FreeM.wp_pure]
     simpa using hp
   | liftBind q next ih =>
     cases q.result_type

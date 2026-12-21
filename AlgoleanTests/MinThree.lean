@@ -63,7 +63,12 @@ local instance comparisonCostHandler : HasHandler (SortOps Int) (Nat → Prop) E
 @[spec] theorem cmpLE_cost_spec (x y : Int) (post : Bool → Nat → Prop) :
     ⦃ fun cost => post (decide (x ≤ y)) (cost + 1) ⦄
       (lift (SortOps.cmpLE x y) : Prog (SortOps Int) Bool) ⦃ post ⦄ :=
-  ⟨fun _ h => h⟩
+  ⟨by
+    intro cost h
+    rw [wp_lift]
+    change wp ((ModelStateM.ofModel comparisonModel).runQuery (.cmpLE x y)) post () cost
+    rw [AddWriterT.wp_eq_wp_toStateT, StateT.wp_apply_eq, Id.wp_apply_eq]
+    exact h⟩
 
 /-- Each path returns the minimum and adds exactly two comparison costs. -/
 theorem minThree_cost_spec (a b c : Int) (initial : Nat) :

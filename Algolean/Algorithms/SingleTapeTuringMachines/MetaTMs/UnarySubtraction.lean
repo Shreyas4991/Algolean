@@ -53,6 +53,7 @@ variable {tm : SingleTapeTM Γ} [DecidableEq tm.State]
   | zero => rfl
   | succ count ih =>
     rw [subtractDigits]
+    dsimp only
     split_ifs <;> simpa only [List.length_reverse, length_decrementBits] using ih
 
 /-- Reading the resulting digits gives subtraction of natural numbers, which stops at zero. -/
@@ -62,6 +63,7 @@ theorem subtractDigits_value (bits : List Bool) (count : Nat) :
   | zero => rfl
   | succ count ih =>
     rw [subtractDigits]
+    dsimp only
     split_ifs with hzero
     · rw [hzero]
       rw [ih] at hzero

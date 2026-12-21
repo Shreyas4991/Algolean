@@ -77,10 +77,17 @@ theorem MeasurementFree.spec {n : ℕ} {α : Type} {P : Prog (QuantumQuery n) α
       P ⦃ post ⦄ := by
   let _ := (quantumModel n f).hasHandler
   induction hP with
-  | pure a => exact Triple.intro fun _ h => h
+  | pure a =>
+    apply Triple.intro
+    rw [FreeM.pure_eq_pure, FreeM.wp_pure]
+    exact fun _ h => h
   | gate g _ ih =>
     apply Triple.intro
-    intro ρ h p hp
+    intro ρ h
+    rw [FreeM.liftBind_eq, FreeM.bind_eq_bind, FreeM.wp_bind, FreeM.wp_lift]
+    change wp ((quantumModel n f).evalQuery (.gate g)) _ _ ρ
+    rw [StateT.wp_apply_eq, wp_pmf]
+    intro p hp
     rw [(PMF.mem_support_pure_iff _ _).1 hp]
     exact ih.le_wp _ h
 
@@ -112,7 +119,8 @@ the basis state `x`. -/
   let _ := (quantumModel n f).hasHandler
   vcgen [measureRegister]
   rename_i ρ h
-  change ∀ p ∈ (((quantumModel n f).evalQuery .measureAll).run ρ).support, post p.1 p.2
+  change wp ((quantumModel n f).evalQuery .measureAll) post () ρ
+  rw [StateT.wp_apply_eq, wp_pmf]
   intro p hp
   obtain ⟨x, hx, rfl⟩ := (PMF.mem_support_map_iff ..).mp hp
   exact h x hx
@@ -127,7 +135,8 @@ that outcome. -/
   let _ := (quantumModel n f).hasHandler
   vcgen [measureQubit]
   rename_i ρ h
-  change ∀ p ∈ (((quantumModel n f).evalQuery (.measure q)).run ρ).support, post p.1 p.2
+  change wp ((quantumModel n f).evalQuery (.measure q)) post () ρ
+  rw [StateT.wp_apply_eq, wp_pmf]
   intro p hp
   obtain ⟨b, hb, rfl⟩ := (PMF.mem_support_map_iff ..).mp hp
   exact h b hb

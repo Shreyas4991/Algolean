@@ -219,9 +219,9 @@ theorem majorityCandidate_spec [BEq α] [LawfulBEq α] (xs : List α) :
       ((VoteState.balance_pos_of_majority a xs ha).trans_le (hresult a))
   case vc3 =>
     subst_vars
-    intro a
+    rename_i a
     rw [VoteState.balance_append_singleton]
-    refine le_trans ?_ (VoteState.score_step a _ ‹VoteState α›)
+    refine le_trans ?_ (VoteState.score_step a _ _)
     have := ‹∀ a, VoteState.balance a _ ≤ VoteState.score a _› a
     lia
 

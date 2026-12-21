@@ -363,7 +363,7 @@ produces its own `ProbDistribution`; the conversion to `PMF` happens here, once 
 noncomputable def bornPMF {X d : Type*} [Fintype X] [Fintype d] [DecidableEq d]
     (Λ : POVM X d) (ρ : MState d) : PMF X :=
   PMF.ofFintype (fun x => ENNReal.ofReal (Λ.measure ρ x : ℝ)) (by
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun x _ => (Λ.measure ρ x).2.1)]
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun x _ => (Λ.measure ρ x).property.1)]
     simp)
 
 @[simp]

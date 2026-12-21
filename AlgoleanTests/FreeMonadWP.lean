@@ -45,8 +45,6 @@ for `MonadStateOf.get`/`set` on `FreeState` and discharges the resulting arithme
 example (n : Nat) :
     ⦃ fun s => s = n ⦄ (incr : FreeState Nat Unit) ⦃ fun _ s' => s' = n + 1 ⦄ := by
   vcgen [incr]
-  subst_vars
-  rfl
 
 /-- A counter effect with two operations. -/
 inductive CounterF : Type → Type where
@@ -83,8 +81,12 @@ theorem wp_FreeCounter_eq_wp_toStateM {α : Type} (comp : FreeCounter α) :
     wp comp = wp (CounterF.toStateM comp) := by
   funext Q E s
   induction comp using FreeM.induction generalizing s with
-  | pure a => rfl
-  | lift_bind op k ih => cases op <;> exact ih _ _
+  | pure a => rw [wp_pure, StateT.wp_apply_eq, Id.wp_apply_eq]; rfl
+  | lift_bind op k ih =>
+    rw [bind_eq_bind, wp_bind, wp_lift]
+    change wp (interp _ op) _ E s = _
+    simp only [StateT.wp_apply_eq, Id.wp_apply_eq] at ih ⊢
+    cases op <;> exact ih _ _
 
 end CounterF
 
@@ -106,8 +108,8 @@ is `3`. Proven by the same bridge-then-`vcgen` pattern as `incr`.
 example :
     ⦃ fun s => s = 0 ⦄ threeTicks ⦃ fun v s => v = 3 ∧ s = 3 ⦄ := by
   vcgen [threeTicks, tick, readCounter, CounterF.handler, CounterF.interp]
-  subst_vars
-  change (3 : Nat) = 3 ∧ (3 : Nat) = 3
+  simp only [HasHandler.handler, CounterF.handler, LHandler.ofInterp_apply, WP.trans_apply_eq,
+    StateT.wp_apply_eq, Id.wp_apply_eq, wp_bind, wp_lift, binderNameHint]
   exact ⟨rfl, rfl⟩
 
 /-- A failure effect with one operation `fail` of empty answer type. -/
@@ -119,8 +121,7 @@ inductive FailF : Type → Type where
 unreachable branches. -/
 noncomputable def FailF.handler {Pred EPred : Type} [Assertion Pred] [Assertion EPred] :
     LHandler FailF Pred EPred where
-  trans _ := ⟨fun _ _ => Lean.Order.bot⟩
-  monotone _ := fun _ _ _ _ _ _ => PartialOrder.rel_refl
+  trans _ := PredTrans.mk (fun _ _ => Lean.Order.bot) (fun _ _ => PartialOrder.rel_refl)
 
 /-- A combined state + failure signature, sequencing `StateF Nat` with `FailF`. -/
 abbrev StateFail := fun α => StateF Nat α ⊕ FailF α
@@ -145,13 +146,23 @@ abbrev sfFail {α : Type} : FreeM StateFail α :=
 @[spec]
 theorem Spec.sfGet {Q : Nat → Nat → Prop} :
     Triple sfGet (fun s => Q s s) Q () :=
-  ⟨fun _ h => h⟩
+  ⟨by
+    intro s h
+    rw [wp_lift]
+    simp only [HasHandler.handler, LHandler.sum_inl, StateF.handler, LHandler.ofInterp_apply,
+      WP.trans_apply_eq, StateT.wp_apply_eq, Id.wp_apply_eq]
+    exact h⟩
 
 /-- Hoare spec for the sum-lifted state-write. -/
 @[spec]
 theorem Spec.sfSet (n : Nat) {Q : PUnit → Nat → Prop} :
     Triple (sfSet n) (fun _ => Q ⟨⟩ n) Q () :=
-  ⟨fun _ h => h⟩
+  ⟨by
+    intro s h
+    rw [wp_lift]
+    simp only [HasHandler.handler, LHandler.sum_inl, StateF.handler, LHandler.ofInterp_apply,
+      WP.trans_apply_eq, StateT.wp_apply_eq, Id.wp_apply_eq]
+    exact h⟩
 
 /-- Hoare spec for sum-lifted failure: requires `False` to verify. -/
 @[spec]
@@ -170,8 +181,6 @@ example (n : Nat) :
     ⦃ fun s => s = n ⦄ (getAndBump : FreeM StateFail Unit)
       ⦃ fun _ s => s = n + 1 ⦄ := by
   vcgen [getAndBump]
-  subst_vars
-  rfl
 
 /-- Increment the state if it's strictly below `limit`, otherwise fail. Branches on the state's
 value and uses `sfFail` in the else branch. -/
@@ -185,7 +194,8 @@ example (limit n : Nat) (hlt : n < limit) :
     ⦃ fun s => s = n ⦄ (bumpUnder limit : FreeM StateFail Unit)
       ⦃ fun _ s => s = n + 1 ⦄ := by
   unfold bumpUnder
-  vcgen <;> aesop
+  vcgen
+  aesop
 
 /-- Demonic non-determinism: a single operation `choice α` that abstractly returns an arbitrary
 `a : α`. Verification must consider all possible values of `a`. -/
@@ -214,14 +224,18 @@ abbrev demonic (α : Type) : FreeM DemonicF α := lift (DemonicF.choice α)
 @[spec]
 theorem Spec.demonic {α : Type} {Q : α → Prop} :
     Triple (demonic α) (∀ a : α, Q a) Q () :=
-  ⟨fun h => ⟨True.intro, fun a _ => h a⟩⟩
+  ⟨by
+    rw [wp_lift]
+    change _ ⊑ (DemonicF.spec.toHandler _).apply Q ()
+    rw [OperationSpec.apply_toHandler]
+    exact fun h => ⟨True.intro, fun a _ => h a⟩⟩
 
 /-- A demonic Bool: the precondition must hold for both `true` and `false`. -/
 example {Q : Bool → Prop} :
     Triple (demonic Bool) (Q true ∧ Q false) Q () :=
-  ⟨fun ⟨ht, hf⟩ => ⟨True.intro, fun
-    | true, _ => ht
-    | false, _ => hf⟩⟩
+  ⟨fun ⟨ht, hf⟩ => Spec.demonic.le_wp (fun
+    | true => ht
+    | false => hf)⟩
 
 /-! ### Arbitrarily specified operations -/
 
@@ -256,7 +270,11 @@ example (Q : Bool → Prop) :
 /-- Consequently, `pick` has precisely the paper's Hoare specification. -/
 example {Q : Bool → Prop} :
     Triple pick (Q true) Q () :=
-  ⟨fun h => ⟨True.intro, fun _ hEq => hEq ▸ h⟩⟩
+  ⟨by
+    rw [wp_lift]
+    change _ ⊑ (PickF.spec.toHandler PickF.pick).apply Q ()
+    rw [OperationSpec.apply_toHandler]
+    exact fun h => ⟨True.intro, fun _ hEq => hEq ▸ h⟩⟩
 
 /-! ### Query-model programs
 

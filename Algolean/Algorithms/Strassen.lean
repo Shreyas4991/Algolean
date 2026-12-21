@@ -517,11 +517,13 @@ def toStrassenMatrix (A : Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) R) : StrassenMatrix
   match n with
   | .zero => .base (A 0 0)
   | .succ m =>
-    .combine (toStrassenMatrix (.of (fun (i j : Fin (2 ^ m)) => A ⟨i.1, by lia⟩ ⟨j.1, by lia⟩)))
-      (toStrassenMatrix (.of (fun (i j : Fin (2 ^ m)) => A ⟨i.1, by lia⟩ ⟨j.1 + 2 ^ m, by lia⟩)))
-      (toStrassenMatrix (.of (fun (i j : Fin (2 ^ m)) => A ⟨i.1 + 2 ^ m, by lia⟩ ⟨j.1, by lia⟩)))
-      (toStrassenMatrix (.of (fun (i j : Fin (2 ^ m)) => A ⟨i.1 + 2 ^ m, by lia⟩
-        ⟨j.1 + 2 ^ m, by lia⟩)))
+    .combine (toStrassenMatrix (.of (fun (i j : Fin (2 ^ m)) => A ⟨i.val, by lia⟩ ⟨j.val, by lia⟩)))
+      (toStrassenMatrix (.of (fun (i j : Fin (2 ^ m)) => A ⟨i.val, by lia⟩
+        ⟨j.val + 2 ^ m, by lia⟩)))
+      (toStrassenMatrix (.of (fun (i j : Fin (2 ^ m)) => A ⟨i.val + 2 ^ m, by lia⟩
+        ⟨j.val, by lia⟩)))
+      (toStrassenMatrix (.of (fun (i j : Fin (2 ^ m)) => A ⟨i.val + 2 ^ m, by lia⟩
+        ⟨j.val + 2 ^ m, by lia⟩)))
 
 @[simp, grind =]
 lemma height_toStrassenMatrix {A : Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) R} :
@@ -547,10 +549,10 @@ lemma toStrassenMatrix_inj {n : ℕ} {R : Type} {A B : Matrix (Fin (2 ^ n)) (Fin
     constructor
     · simp only [funext_iff, and_imp]
       intro h₁ h₂ h₃ h₄ i j
-      by_cases hi : i.1 < 2 ^ m
-      · by_cases hj : j.1 < 2 ^ m
-        · apply h₁ ⟨i.1, hi⟩ ⟨j.1, hj⟩
-        · specialize h₂ ⟨i.1, hi⟩ ⟨j.1 - 2 ^ m, by lia⟩
+      by_cases hi : i.val < 2 ^ m
+      · by_cases hj : j.val < 2 ^ m
+        · apply h₁ ⟨i.val, hi⟩ ⟨j.val, hj⟩
+        · specialize h₂ ⟨i.val, hi⟩ ⟨j.val - 2 ^ m, by lia⟩
           simp only [Fin.eta] at h₂
           have : ⟨↑j - 2 ^ m + 2 ^ m, by lia⟩ = j := by
             simp only [Fin.ext_iff]
@@ -559,10 +561,10 @@ lemma toStrassenMatrix_inj {n : ℕ} {R : Type} {A B : Matrix (Fin (2 ^ n)) (Fin
             apply hj
           rw [this] at h₂
           apply h₂
-      · by_cases hj : j.1 < 2 ^ m
-        · specialize h₃ ⟨i.1 - 2 ^ m, by lia⟩ ⟨j.1, hj⟩
+      · by_cases hj : j.val < 2 ^ m
+        · specialize h₃ ⟨i.val - 2 ^ m, by lia⟩ ⟨j.val, hj⟩
           grind
-        · specialize h₄ ⟨i.1 - 2 ^ m, by lia⟩ ⟨j.1 - 2 ^ m, by lia⟩
+        · specialize h₄ ⟨i.val - 2 ^ m, by lia⟩ ⟨j.val - 2 ^ m, by lia⟩
           grind
     · intro h
       simp [h]
@@ -597,15 +599,15 @@ lemma toStrassenMatrix_sub [Ring R] {A B : Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) R}
 
 -- a helper lemma to combine sums that arrise in matrix multiplcation
 private lemma sum_helper (f : Fin (2 ^ (n + 1)) → R) [Ring R] :
-    ∑ (x : Fin (2 ^ n)), f ⟨x.1, by lia⟩
-    + ∑ (x : Fin (2 ^ n)), f ⟨x.1 + 2 ^ n, by lia⟩
+    ∑ (x : Fin (2 ^ n)), f ⟨x.val, by lia⟩
+    + ∑ (x : Fin (2 ^ n)), f ⟨x.val + 2 ^ n, by lia⟩
       = ∑ x, f x:= by
   let e₁ : Function.Embedding (Fin (2 ^ n)) (Fin (2 ^ (n + 1))) := {
-    toFun := fun x => ⟨x.1, by lia⟩
+    toFun := fun x => ⟨x.val, by lia⟩
     inj' := by simp [Function.Injective, Fin.val_inj]
   }
   let e₂ : Function.Embedding (Fin (2 ^ n)) (Fin (2 ^ (n + 1))) := {
-    toFun := fun x => ⟨x.1 + 2 ^ n, by lia⟩
+    toFun := fun x => ⟨x.val + 2 ^ n, by lia⟩
     inj' := by simp [Function.Injective, Fin.val_inj]
   }
   have : Finset.univ (α := Fin (2 ^ (n + 1))) = (Finset.univ (α := Fin (2 ^ n))).map e₁
@@ -613,12 +615,12 @@ private lemma sum_helper (f : Fin (2 ^ (n + 1)) → R) [Ring R] :
     simp only [Finset.ext_iff, Finset.mem_univ, Finset.mem_union, Finset.mem_map, true_and,
       true_iff]
     intro x
-    by_cases h' : x.1 < 2 ^ n
+    by_cases h' : x.val < 2 ^ n
     · left
-      use ⟨x.1, h'⟩
+      use ⟨x.val, h'⟩
       simp [e₁, ← Function.Embedding.toFun_eq_coe]
     · right
-      use ⟨x.1 - 2 ^ n , by lia⟩
+      use ⟨x.val - 2 ^ n , by lia⟩
       simp [e₂, ← Function.Embedding.toFun_eq_coe]
       grind
   have dist : Disjoint (Finset.map e₁ Finset.univ) (Finset.map e₂ Finset.univ) := by
@@ -666,13 +668,13 @@ def ofStrassenMatrixHelper {R : Type} {n : ℕ} (A : StrassenMatrix R)
     have h := height_combined_of_wellFormed' hA h
     have hA := by simp only [wellFormed_combine] at hA; exact hA
     .of (fun i j =>
-      if hi : i.1 < 2 ^ m
+      if hi : i.val < 2 ^ m
       then
-        if hj : j.1 < 2 ^ m
+        if hj : j.val < 2 ^ m
         then (ofStrassenMatrixHelper A₁₁ (by grind) h.1) ⟨i, hi⟩ ⟨j, hj⟩
         else (ofStrassenMatrixHelper A₁₂ (by grind) h.2.1) ⟨i, hi⟩ ⟨j - 2 ^ m, by lia⟩
       else
-        if hj : j.1 < 2 ^ m
+        if hj : j.val < 2 ^ m
         then (ofStrassenMatrixHelper A₂₁ (by grind) h.2.2.1) ⟨i - 2 ^ m, by lia⟩ ⟨j, hj⟩
         else (ofStrassenMatrixHelper A₂₂ (by grind) h.2.2.2) ⟨i - 2 ^ m, by lia⟩ ⟨j - 2 ^ m, by lia⟩
     )
@@ -702,12 +704,12 @@ lemma ofStrassenMatrix_toStrassenMatrix_eq_self {R : Type} [Zero R] {n : ℕ}
     simp only [toStrassenMatrix, Nat.succ_eq_add_one, ofStrassenMatrixHelper, ← Matrix.ext_iff,
       Matrix.of_apply]
     intro i j
-    by_cases hi : i.1 < 2 ^ m
-    · by_cases hj : j.1 < 2 ^ m
+    by_cases hi : i.val < 2 ^ m
+    · by_cases hj : j.val < 2 ^ m
       · simp [hi, hj, ih]
       · simp [hi, hj, ih]
         grind
-    · by_cases hj : j.1 < 2 ^ m
+    · by_cases hj : j.val < 2 ^ m
       · simp [hi, hj, ih]
         grind
       · simp [hi, hj, ih]
@@ -782,18 +784,18 @@ lemma maxAbsEntry_toStrassenMatrix {n : ℕ} (A : Matrix (Fin (2 ^ n)) (Fin (2 ^
             simp [← h₄] at hij
             simp [h, ← hij]
     · intro i j
-      by_cases hi : i.1 < 2 ^ m
-      · by_cases hj : j.1 < 2 ^ m
+      by_cases hi : i.val < 2 ^ m
+      · by_cases hj : j.val < 2 ^ m
         · apply Nat.le_trans ?_ (maxAbsEntry_combine₁₁ A₁₁ A₁₂ A₂₁ A₂₂)
           simp only [h₁]
           have := (ih (Matrix.of (fun (i j : Fin (2 ^ m)) ↦ A ⟨↑i, by lia⟩ ⟨↑j, by lia⟩))).2
-            ⟨i.1, hi⟩ ⟨j.1, hj⟩
+            ⟨i.val, hi⟩ ⟨j.val, hj⟩
           simp only [Matrix.of_apply, Fin.eta] at this
           apply this
         · apply Nat.le_trans ?_ (maxAbsEntry_combine₁₂ A₁₁ A₁₂ A₂₁ A₂₂)
           simp only [h₂]
           have := (ih (Matrix.of (fun (i j : Fin (2 ^ m)) ↦ A ⟨↑i, by lia⟩ ⟨↑j + 2 ^ m, by lia⟩))).2
-            ⟨i.1, hi⟩ ⟨j.1 - 2 ^ m, by lia⟩
+            ⟨i.val, hi⟩ ⟨j.val - 2 ^ m, by lia⟩
           have hj' : ⟨↑j - 2 ^ m + 2 ^ m, by lia⟩ = j := by
             simp only [Fin.ext_iff]
             apply Nat.sub_add_cancel
@@ -806,17 +808,17 @@ lemma maxAbsEntry_toStrassenMatrix {n : ℕ} (A : Matrix (Fin (2 ^ n)) (Fin (2 ^
             apply Nat.sub_add_cancel
             simp only [not_lt] at hi
             apply hi
-        by_cases hj : j.1 < 2 ^ m
+        by_cases hj : j.val < 2 ^ m
         · apply Nat.le_trans ?_ (maxAbsEntry_combine₂₁ A₁₁ A₁₂ A₂₁ A₂₂)
           simp only [h₃]
           have := (ih (Matrix.of (fun (i j : Fin (2 ^ m)) ↦ A ⟨↑i + 2 ^ m, by lia⟩ ⟨↑j, by lia⟩))).2
-            ⟨i.1 - 2 ^ m, by lia⟩ ⟨j.1, hj⟩
+            ⟨i.val - 2 ^ m, by lia⟩ ⟨j.val, hj⟩
           simp only [Matrix.of_apply, hi', Fin.eta] at this
           apply this
         · apply Nat.le_trans ?_ (maxAbsEntry_combine₂₂ A₁₁ A₁₂ A₂₁ A₂₂)
           simp only [h₄]
           have := (ih (Matrix.of (fun (i j : Fin (2 ^ m)) ↦ A ⟨↑i + 2 ^ m, by lia⟩
-            ⟨↑j + 2 ^ m, by lia⟩))).2 ⟨i.1 - 2 ^ m, by lia⟩ ⟨j.1 - 2 ^ m, by lia⟩
+            ⟨↑j + 2 ^ m, by lia⟩))).2 ⟨i.val - 2 ^ m, by lia⟩ ⟨j.val - 2 ^ m, by lia⟩
           have hj' : ⟨↑j - 2 ^ m + 2 ^ m, by lia⟩ = j := by
             simp only [Fin.ext_iff]
             apply Nat.sub_add_cancel
@@ -909,48 +911,48 @@ theorem StrassenHelperProg_eval_unit {A B : Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) �
     simp only [toStrassenMatrix, Nat.succ_eq_add_one, StrassenHelperProg, toStrassenMatrix_add,
       toStrassenMatrix_sub, bind_pure_comp, eval_bind, ih, eval_map, Matrix.mul_apply,
       combine.injEq, toStrassenMatrix_inj]
-    let (eq := h₁) A₁₁ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ A ⟨i.1, by lia⟩ ⟨j.1, by lia⟩)
-    let (eq := h₂) A₁₂ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ A ⟨i.1, by lia⟩
-      ⟨j.1 + 2 ^ m, by lia⟩)
-    let (eq := h₃) A₂₁ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ A ⟨i.1 + 2 ^ m, by lia⟩
-      ⟨j.1, by lia⟩)
-    let (eq := h₄) A₂₂ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ A ⟨i.1 + 2 ^ m, by lia⟩
-      ⟨j.1 + 2 ^ m, by lia⟩)
-    let (eq := h₅) B₁₁ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ B ⟨i.1, by lia⟩ ⟨j.1, by lia⟩)
-    let (eq := h₆) B₁₂ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ B ⟨i.1, by lia⟩
-      ⟨j.1 + 2 ^ m, by lia⟩)
-    let (eq := h₇) B₂₁ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ B ⟨i.1 + 2 ^ m, by lia⟩
-      ⟨j.1, by lia⟩)
-    let (eq := h₈) B₂₂ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ B ⟨i.1 + 2 ^ m, by lia⟩
-      ⟨j.1 + 2 ^ m, by lia⟩)
+    let (eq := h₁) A₁₁ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ A ⟨i.val, by lia⟩ ⟨j.val, by lia⟩)
+    let (eq := h₂) A₁₂ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ A ⟨i.val, by lia⟩
+      ⟨j.val + 2 ^ m, by lia⟩)
+    let (eq := h₃) A₂₁ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ A ⟨i.val + 2 ^ m, by lia⟩
+      ⟨j.val, by lia⟩)
+    let (eq := h₄) A₂₂ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ A ⟨i.val + 2 ^ m, by lia⟩
+      ⟨j.val + 2 ^ m, by lia⟩)
+    let (eq := h₅) B₁₁ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ B ⟨i.val, by lia⟩ ⟨j.val, by lia⟩)
+    let (eq := h₆) B₁₂ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ B ⟨i.val, by lia⟩
+      ⟨j.val + 2 ^ m, by lia⟩)
+    let (eq := h₇) B₂₁ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ B ⟨i.val + 2 ^ m, by lia⟩
+      ⟨j.val, by lia⟩)
+    let (eq := h₈) B₂₂ := (Matrix.of fun (i j : Fin (2 ^ m)) ↦ B ⟨i.val + 2 ^ m, by lia⟩
+      ⟨j.val + 2 ^ m, by lia⟩)
     simp only [← h₁, ← h₄, ← h₅, ← h₈, ← h₇, ← h₂, ← h₆, ← h₃]
     have : Matrix.of (fun (i j : Fin (2 ^ m)) ↦ ∑ k, A ⟨↑i, by lia⟩ k * B k ⟨↑j, by lia⟩) =
         A₁₁ * B₁₁ + A₁₂ * B₂₁ := by
       simp only [h₁, h₅, h₂, h₇, ← Matrix.ext_iff, Matrix.of_apply, Matrix.add_apply,
         Matrix.mul_apply]
       intro i j
-      rw [sum_helper (f := fun k => A ⟨i.1, by lia⟩ k * B k ⟨j.1, by lia⟩)]
+      rw [sum_helper (f := fun k => A ⟨i.val, by lia⟩ k * B k ⟨j.val, by lia⟩)]
     rw [this]
     have : Matrix.of (fun (i j : Fin (2 ^ m)) ↦ ∑ k, A ⟨↑i, by lia⟩ k * B k ⟨↑j + 2 ^ m, by lia⟩) =
         A₁₁ * B₁₂ + A₁₂ * B₂₂ := by
       simp only [h₁, h₆, h₂, h₈, ← Matrix.ext_iff, Matrix.of_apply, Matrix.add_apply,
         Matrix.mul_apply]
       intro i j
-      rw [sum_helper (f := fun k => A ⟨i.1, by lia⟩ k * B k ⟨j.1 + 2 ^ m, by lia⟩)]
+      rw [sum_helper (f := fun k => A ⟨i.val, by lia⟩ k * B k ⟨j.val + 2 ^ m, by lia⟩)]
     rw [this]
     have : Matrix.of (fun (i j : Fin (2 ^ m)) ↦ ∑ k, A ⟨↑i + 2 ^ m, by lia⟩ k * B k ⟨↑j, by lia⟩) =
         A₂₁ * B₁₁ + A₂₂ * B₂₁ := by
       simp only [h₃, h₅, h₄, h₇, ← Matrix.ext_iff, Matrix.of_apply, Matrix.add_apply,
         Matrix.mul_apply]
       intro i j
-      rw [sum_helper (f := fun k => A ⟨i.1 + 2 ^ m, by lia⟩ k * B k ⟨j.1, by lia⟩)]
+      rw [sum_helper (f := fun k => A ⟨i.val + 2 ^ m, by lia⟩ k * B k ⟨j.val, by lia⟩)]
     rw [this]
     have : Matrix.of (fun (i j : Fin (2 ^ m)) ↦ ∑ k, A ⟨↑i + 2 ^ m, by lia⟩ k *
         B k ⟨↑j + 2 ^ m, by lia⟩) = A₂₁ * B₁₂ + A₂₂ * B₂₂ := by
       simp only [h₃, h₆, h₄, h₈, ← Matrix.ext_iff, Matrix.of_apply, Matrix.add_apply,
         Matrix.mul_apply]
       intro i j
-      rw [sum_helper (f := fun k => A ⟨i.1 + 2 ^ m, by lia⟩ k * B k ⟨j.1 + 2 ^ m, by lia⟩)]
+      rw [sum_helper (f := fun k => A ⟨i.val + 2 ^ m, by lia⟩ k * B k ⟨j.val + 2 ^ m, by lia⟩)]
     rw [this]
     grind
 
